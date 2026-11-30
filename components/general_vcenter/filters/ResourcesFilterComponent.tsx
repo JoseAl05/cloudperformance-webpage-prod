@@ -89,10 +89,15 @@ export const ResourcesFilterComponent = ({
     useEffect(() => {
         if (isLoading || !hasData) return;
 
-        if (resourceIp === '') {
-            setResourceIp(isResourceMultiSelect ? ALL : allIps[0]);
+        if (!isResourceMultiSelect && (resourceIp === '' || resourceIp === ALL)) {
+            setResourceIp(allIps[0]);
+            return;
         }
-    }, [allIps, hasData, isLoading, setResourceIp]);
+
+        if (isResourceMultiSelect && resourceIp === '') {
+            setResourceIp(ALL);
+        }
+    }, [allIps, hasData, isLoading, isResourceMultiSelect, resourceIp, setResourceIp]);
 
     const handleToggleAll = () => {
         setResourceIp(isAllSelected ? '' : ALL);
@@ -112,7 +117,7 @@ export const ResourcesFilterComponent = ({
         if (isLoading) return 'Cargando...';
         if (!hasData) return 'Sin recursos';
 
-        if (isAllSelected) return 'Todos los Recursos';
+        if (isResourceMultiSelect && isAllSelected) return 'Todos los Recursos';
         if (selectedIps.length === 0) return 'Seleccionar recursos...';
 
         if (selectedIps.length === 1) {
