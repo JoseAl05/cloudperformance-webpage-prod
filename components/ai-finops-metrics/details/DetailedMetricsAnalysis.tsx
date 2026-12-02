@@ -358,15 +358,28 @@ const StandardMetricDetail = ({ metricData, type, currency }: StandardMetricDeta
                                                     {resource.resource_id}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950/20 px-3 py-1.5 rounded border border-green-100 dark:border-green-900 self-start shrink-0">
-                                                <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
-                                                <div className="text-right">
-                                                    <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Ahorro Est.</div>
-                                                    <div className="font-bold text-sm text-green-700 dark:text-green-300 leading-none">
-                                                        {resource.potential_savings_usd ? formatMoney(resource.potential_savings_usd, currency) : '-'}
+                                            {resource.potential_savings_usd !== undefined && resource.resource_cost_usd === undefined ? (
+                                                // Reportes anteriores: traían un ahorro estimado por recurso.
+                                                <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950/20 px-3 py-1.5 rounded border border-green-100 dark:border-green-900 self-start shrink-0">
+                                                    <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                                    <div className="text-right">
+                                                        <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Ahorro Est.</div>
+                                                        <div className="font-bold text-sm text-green-700 dark:text-green-300 leading-none">
+                                                            {resource.potential_savings_usd ? formatMoney(resource.potential_savings_usd, currency) : '-'}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded border border-border self-start shrink-0">
+                                                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                                                    <div className="text-right">
+                                                        <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Costo Mensual</div>
+                                                        <div className="font-bold text-sm leading-none">
+                                                            {resource.resource_cost_usd != null ? formatMoney(resource.resource_cost_usd, currency) : '-'}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                         <Separator className="bg-border/60" />
                                         <div className="grid md:grid-cols-2 gap-6">

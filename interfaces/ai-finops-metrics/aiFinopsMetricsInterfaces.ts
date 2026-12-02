@@ -57,6 +57,9 @@ export interface ResourceDetail {
   resource_type: string;
   specific_evidence: string;
   suggested_action: string;
+  /** Costo mensual del recurso (reportes nuevos). No es un ahorro. */
+  resource_cost_usd?: number | null;
+  /** Reportes anteriores: ahorro estimado por recurso. */
   potential_savings_usd?: number;
 }
 
