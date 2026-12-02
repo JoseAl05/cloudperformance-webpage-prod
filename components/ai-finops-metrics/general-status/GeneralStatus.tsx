@@ -3,12 +3,25 @@ import ReactMarkdown from 'react-markdown';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Activity, Calendar, Cloud, DollarSign, RefreshCw, TrendingUp } from 'lucide-react';
+import { Activity, Calendar, CalendarRange, Cloud, DollarSign, RefreshCw, TrendingUp } from 'lucide-react';
 import { AiFinopsMetrics } from '@/interfaces/ai-finops-metrics/aiFinopsMetricsInterfaces';
+import { formatMoney, getReportCurrency } from '@/components/ai-finops-metrics/finopsCurrency';
 
 interface GeneralStatusProps {
     data: AiFinopsMetrics;
 }
+
+const PERIOD_SOURCE_LABELS: Record<string, string> = {
+    report: 'Reporte',
+    inventory: 'Inventario',
+    guest_nics: 'NICs',
+    guest_partitions: 'Particiones',
+    virtual_disks: 'Discos virtuales',
+    metrics: 'Métricas',
+    prices: 'Tarifas',
+    prefactura_fijos: 'Prefactura fija',
+    prefactura_variables: 'Prefactura variable',
+};
 
 const MarkdownText = ({ content }: { content: string }) => {
     return (
@@ -36,8 +49,8 @@ export const GeneralStatus = ({ data }: GeneralStatusProps) => {
         metadata
     } = data;
 
-    const formatCurrency = (value: number) =>
-        new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+    const currency = getReportCurrency(data);
+    const periods = Object.entries(metadata.periods ?? {});
 
     const formatDate = (dateString: string) =>
         new Date(dateString).toLocaleString('es-ES', {
@@ -80,7 +93,7 @@ export const GeneralStatus = ({ data }: GeneralStatusProps) => {
                     <CardContent>
                         <div className="flex items-center gap-2">
                             <span className="text-5xl font-extrabold tracking-tighter text-green-600 dark:text-green-400">
-                                {formatCurrency(total_potential_monthly_savings_usd)}
+                                {formatMoney(total_potential_monthly_savings_usd, currency)}
                             </span>
                         </div>
                         <div className="mt-3 flex items-start gap-2">
@@ -131,6 +144,25 @@ export const GeneralStatus = ({ data }: GeneralStatusProps) => {
 
                 </CardContent>
             </Card>
+
+            {periods.length > 0 && (
+                <Card className="bg-muted/30 border-dashed">
+                    <CardContent className="py-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <CalendarRange className="h-4 w-4 text-blue-500" />
+                            <span className="text-xs font-medium text-muted-foreground uppercase">Períodos analizados por fuente</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {periods.map(([source, period]) => (
+                                <Badge key={source} variant="outline" className="gap-1 font-normal">
+                                    <span className="font-semibold">{PERIOD_SOURCE_LABELS[source] ?? source}:</span>
+                                    {period.label}
+                                </Badge>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 };
