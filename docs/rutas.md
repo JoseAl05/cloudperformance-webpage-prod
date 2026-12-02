@@ -185,6 +185,7 @@ Páginas y layouts del App Router. Cada página suele limitarse a leer los filtr
 | `/cloud-gcp/recursos/instance-groups` | [`(dashboards-nubes)/cloud-gcp/recursos/instance-groups/page.tsx`](#app-dashboards-nubes-cloud-gcp-recursos-instance-groups-page-tsx) | page |
 | `/cloud-gcp/reservas` | [`(dashboards-nubes)/cloud-gcp/reservas/page.tsx`](#app-dashboards-nubes-cloud-gcp-reservas-page-tsx) | page |
 | `/cloud-gcp/tags` | [`(dashboards-nubes)/cloud-gcp/tags/page.tsx`](#app-dashboards-nubes-cloud-gcp-tags-page-tsx) | page |
+| `/cloud-vcenter/finops-metrics-ai` | [`(dashboards-nubes)/cloud-vcenter/finops-metrics-ai/page.tsx`](#app-dashboards-nubes-cloud-vcenter-finops-metrics-ai-page-tsx) | page |
 | `/cloud-vcenter/recomendaciones` | [`(dashboards-nubes)/cloud-vcenter/recomendaciones/page.tsx`](#app-dashboards-nubes-cloud-vcenter-recomendaciones-page-tsx) | page |
 | `/cloud-vcenter/recomendaciones/rec-statuses` | [`(dashboards-nubes)/cloud-vcenter/recomendaciones/rec-statuses/page.tsx`](#app-dashboards-nubes-cloud-vcenter-recomendaciones-rec-statuses-page-tsx) | page |
 | `/comparacion-nubes` | [`(profile)/(comparacion)/comparacion-nubes/page.tsx`](#app-profile-comparacion-comparacion-nubes-page-tsx) | page |
@@ -2925,6 +2926,19 @@ Exporta:
 - (default) componente `DashboardGcpTaggedResources` `()`
 
 - Usa: [`MainViewTaggedResourcesComponent.tsx`](components/gcp/vista-tags.md#components-gcp-vista-tags-mainviewtaggedresourcescomponent-tsx)
+
+---
+
+<a id="app-dashboards-nubes-cloud-vcenter-finops-metrics-ai-page-tsx"></a>
+## `app/(dashboards-nubes)/cloud-vcenter/finops-metrics-ai/page.tsx`
+
+**Página · ruta `/cloud-vcenter/finops-metrics-ai`**
+
+Exporta:
+
+- (default) componente `DashboardVcenterFinopsMetrics` `()`
+
+- Usa: [`MainViewAiFinopsMetricsComponent.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-mainviewaifinopsmetricscomponent-tsx) (`cloud='vcenter'`)
 
 ---
 

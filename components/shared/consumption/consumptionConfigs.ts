@@ -257,6 +257,11 @@ const azureCompute = (resource: string, serviceName: string, resourceTypeLabel: 
     tableColumns: COMPUTE_TABLE,
     generalFields: [{ label: 'Resource Group', path: 'details.resource_group' }],
     metricGroups: COMPUTE_GROUPS,
+    historyColumns: [
+        { label: 'CPU Prom.', path: 'metrics.avg_cpu_utilization', format: 'percent' },
+        { label: 'CPU Máx.', path: 'metrics.max_cpu_utilization', format: 'percent' },
+        { label: 'Disco (IOPS)', path: 'metrics.avg_disk_read_iops', format: 'count' },
+    ],
     recommendations: COMPUTE_RECOMMENDATIONS,
     emptyText: `No se encontraron recursos ${serviceName} ni métricas en el rango seleccionado.`,
 });
@@ -301,6 +306,11 @@ export const AZURE_DB: ConsumptionViewConfig = {
     tableColumns: DB_TABLE,
     generalFields: [{ label: 'Resource Group', path: 'details.resource_group' }],
     metricGroups: DB_GROUPS,
+    historyColumns: [
+        { label: 'CPU Prom.', path: 'metrics.avg_cpu_utilization', format: 'percent' },
+        { label: 'Memoria Prom.', path: 'metrics.avg_memory_utilization', format: 'percent' },
+        { label: 'Storage Usado', path: 'metrics.storage_utilization_pct', format: 'percent' },
+    ],
     showStorageInefficient: true,
     recommendations: DB_RECOMMENDATIONS,
     emptyText: 'No se encontraron recursos de Azure Database para los filtros seleccionados.',
@@ -347,6 +357,13 @@ const gcpCompute = (resource: string, serviceName: string, resourceTypeLabel: st
     tableColumns: COMPUTE_TABLE,
     generalFields: [{ label: 'Fecha de creación', path: 'details.creationTimestamp', format: 'date' }],
     metricGroups: COMPUTE_GROUPS,
+    historyColumns: [
+        { label: 'CPU Prom.', path: 'metrics.avg_cpu_utilization', format: 'percent' },
+        { label: 'CPU Máx.', path: 'metrics.max_cpu_utilization', format: 'percent' },
+        { label: 'IOPS Lectura', path: 'metrics.avg_disk_read_iops', format: 'count' },
+        { label: 'IOPS Escritura', path: 'metrics.avg_disk_write_iops', format: 'count' },
+        { label: 'Red Saliente', path: 'metrics.avg_network_egress_throughput', format: 'bytesRate' },
+    ],
     recommendations: COMPUTE_RECOMMENDATIONS,
     emptyText: `No se encontraron instancias ${serviceName} para los filtros seleccionados.`,
 });
@@ -399,6 +416,10 @@ export const GCP_FILESTORE: ConsumptionViewConfig = {
                 { label: '% uso', path: 'metrics.usage_percentage', format: 'percent' },
             ],
         },
+    ],
+    historyColumns: [
+        { label: 'Capacidad Usada', path: 'metrics.used_capacity_gb', format: 'gb' },
+        { label: '% uso', path: 'metrics.usage_percentage', format: 'percent' },
     ],
     recommendations: {
         idle: 'Sin operaciones de lectura/escritura en el período. Evalúe si la instancia sigue siendo necesaria.',

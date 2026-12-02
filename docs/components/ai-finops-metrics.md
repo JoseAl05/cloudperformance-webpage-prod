@@ -12,6 +12,7 @@ Archivos:
 - [`components/ai-finops-metrics/general-status/GeneralStatus.tsx`](#components-ai-finops-metrics-general-status-generalstatus-tsx)
 - [`components/ai-finops-metrics/summary/AnalyzedMetricsSummary.tsx`](#components-ai-finops-metrics-summary-analyzedmetricssummary-tsx)
 - [`components/ai-finops-metrics/summary/FinancialSummary.tsx`](#components-ai-finops-metrics-summary-financialsummary-tsx)
+- [`components/ai-finops-metrics/finopsCurrency.ts`](#components-ai-finops-metrics-finopscurrency-ts)
 - [`components/ai-finops-metrics/summary/IdleResources.tsx`](#components-ai-finops-metrics-summary-idleresources-tsx)
 - [`components/ai-finops-metrics/summary/TechnicalSummary.tsx`](#components-ai-finops-metrics-summary-technicalsummary-tsx)
 
@@ -28,15 +29,15 @@ Interfaz `AiFinopsMetricsComponentProps`:
 
 | Campo | Tipo | Opcional | Descripción |
 |---|---|---|---|
-| `startDate` | `Date` | no | — |
-| `endDate` | `Date` | no | — |
-| `cloud` | `string` | no | — |
+| `startDate` | `Date` | sí | — |
+| `endDate` | `Date` | sí | — |
+| `cloud` | `string` | sí | — |
 
 Internos:
 
 - función `isNonEmptyArray` `(v: unknown): v is T[]`
 
-- API: `/api/aws/bridge/finops_metrics/get_finops_metrics`, `/api/azure/bridge/azure/finops_metrics/get_finops_metrics`, `/api/gcp/bridge/gcp/finops_metrics/get_finops_metrics`
+- API: `/api/aws/bridge/finops_metrics/get_finops_metrics`, `/api/azure/bridge/azure/finops_metrics/get_finops_metrics`, `/api/gcp/bridge/gcp/finops_metrics/get_finops_metrics`, `/api/vcenter/bridge/vcenter/finops_metrics/get_finops_metrics`
 - Hooks: `useSWR`
 - Usa: [`fetcher.ts`](../lib.md#lib-fetcher-ts), [`DetailedMetricsAnalysis.tsx`](#components-ai-finops-metrics-details-detailedmetricsanalysis-tsx), [`GeneralStatus.tsx`](#components-ai-finops-metrics-general-status-generalstatus-tsx), [`AnalyzedMetricsSummary.tsx`](#components-ai-finops-metrics-summary-analyzedmetricssummary-tsx), [`FinancialSummary.tsx`](#components-ai-finops-metrics-summary-financialsummary-tsx), [`TechnicalSummary.tsx`](#components-ai-finops-metrics-summary-technicalsummary-tsx), [`IdleResources.tsx`](#components-ai-finops-metrics-summary-idleresources-tsx), [`MessageCards.tsx`](aws/cards.md#components-aws-cards-messagecards-tsx), [`LoaderComponent.tsx`](general_aws.md#components-general-aws-loadercomponent-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts)
 - Usado por: [`MainViewAiFinopsMetricsComponent.tsx`](#components-ai-finops-metrics-mainviewaifinopsmetricscomponent-tsx)
@@ -64,7 +65,7 @@ Interfaz `MainViewAiFinopsMetricsComponentProps`:
 | `cloud` | `string` | no | — |
 
 - Usa: [`AiFinopsMetricsComponent.tsx`](#components-ai-finops-metrics-aifinopsmetricscomponent-tsx), [`UnusedCeComponent.tsx`](gcp/vista-recursos.md#components-gcp-vista-recursos-sin-uso-compute-engine-unusedcecomponent-tsx), [`FiltersComponent.tsx`](general_gcp.md#components-general-gcp-filters-filterscomponent-tsx), [`FiltersComponent.tsx`](general_aws.md#components-general-aws-filters-filterscomponent-tsx), [`FiltersComponent.tsx`](general_azure.md#components-general-azure-filters-filterscomponent-tsx)
-- Usado por: [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-aws-finops-metrics-ai-page-tsx), [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-azure-finops-metrics-ai-page-tsx), [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-gcp-finops-metrics-ai-page-tsx)
+- Usado por: [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-aws-finops-metrics-ai-page-tsx), [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-azure-finops-metrics-ai-page-tsx), [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-gcp-finops-metrics-ai-page-tsx), [`page.tsx`](../rutas.md#app-dashboards-nubes-cloud-vcenter-finops-metrics-ai-page-tsx) (vCenter, con los filtros de `general_vcenter`)
 
 ---
 
@@ -89,6 +90,7 @@ Interfaz `StandardMetricDetailProps` — Sub-componente: Detalle Estándar:
 |---|---|---|---|
 | `metricData` | `CostVolatilityAnalysis \| CpuEfficiencyAnalysis \| ElasticityAnalysis` | no | — |
 | `type` | `'cost_volatility' \| 'cpu_efficiency' \| 'elasticity'` | no | — |
+| `currency` | `string` | no | Moneda del reporte (`getReportCurrency`) |
 
 Interfaz `ModelComparisonTableProps` — Sub-componente: Tabla comparativa de modelos (proyección + backtest):
 
@@ -112,22 +114,26 @@ Interfaz `ForecastCardProps` — Sub-componente Forecast Card:
 
 Internos:
 
-- constante `METRIC_OPTIONS`
+- constante `METRIC_OPTIONS` — la opción `elasticity` se oculta si el reporte no trae `metrics_analysis.elasticity` (vCenter no tiene autoescalado)
 - componente `MarkdownText` `({ content }: { content: string })` — Utils
 - función `getStatusColor` `(status: string)`
 - componente `EmptyState` `()`
 - constante `ITEMS_PER_PAGE`
-- componente `StandardMetricDetail` `({ metricData, type }: StandardMetricDetailProps)`
-- componente `OpportunityCostDetail` `({ metricData }: { metricData: OpportunityCostAnalysis })` — Sub-componente: Detalle Costo de Oportunidad
+- componente `StandardMetricDetail` `({ metricData, type, currency }: StandardMetricDetailProps)`
+- componente `OpportunityCostDetail` `({ metricData, currency }: { metricData: OpportunityCostAnalysis; currency: string })` — Sub-componente: Detalle Costo de Oportunidad
 - componente `MaturityDetail` `({ metricData }: { metricData: MaturityAssessmentAnalysis })` — Sub-componente: Detalle Madurez
 - constante `MODEL_LABELS` — Sub-componente: Detalle Forecast
 - función `getConfidenceClasses` `(confidence: string)`
 - componente `TrendIcon` `({ direction }: { direction: string })`
 - función `trendLabel` `(direction: string)`
-- componente `ForecastDetail` `({ forecastData }: { forecastData: AiFinopsMetrics['spending_forecast'] })`
+- componente `ForecastDetail` `({ forecastData, currency }: { forecastData: AiFinopsMetrics['spending_forecast']; currency: string })`
 - componente `StatTile` `({ icon, label, value, hint, }: { icon: React.ReactNode; label: string; value: string; hint?: string; })` — Sub-componente: Tile de diagnóstico
-- componente `ModelComparisonTable` `({ projections, mape, wape, recommended, modelsConsidered }: ModelComparisonTableProps)`
-- componente `ForecastCard` `({ periods, interval, title, icon: Icon, iconColor }: ForecastCardProps)`
+- componente `ModelComparisonTable` `({ projections, mape, wape, recommended, modelsConsidered, currency }: ModelComparisonTableProps)`
+- componente `ForecastCard` `({ periods, interval, title, icon: Icon, iconColor, currency }: ForecastCardProps)`
+
+Notas de implementación:
+
+- Todos los montos se formatean con `formatMoney` en la moneda del reporte (`finopsCurrency.ts`): USD para AWS/Azure/GCP y COP para vCenter, aunque los campos terminen en `_usd`.
 
 - Usa: [`select.tsx`](ui.md#components-ui-select-tsx), [`card.tsx`](ui.md#components-ui-card-tsx), [`badge.tsx`](ui.md#components-ui-badge-tsx), [`separator.tsx`](ui.md#components-ui-separator-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts), [`input.tsx`](ui.md#components-ui-input-tsx), [`button.tsx`](ui.md#components-ui-button-tsx), [`IdleResources.tsx`](#components-ai-finops-metrics-summary-idleresources-tsx)
 - Usado por: [`AiFinopsMetricsComponent.tsx`](#components-ai-finops-metrics-aifinopsmetricscomponent-tsx)
@@ -170,8 +176,14 @@ Interfaz `GeneralStatusProps`:
 Internos:
 
 - componente `MarkdownText` `({ content }: { content: string })`
+- constante `PERIOD_SOURCE_LABELS` — nombres de las fuentes de `metadata.periods`
 
-- Usa: [`card.tsx`](ui.md#components-ui-card-tsx), [`badge.tsx`](ui.md#components-ui-badge-tsx), [`separator.tsx`](ui.md#components-ui-separator-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts)
+- Usa: [`card.tsx`](ui.md#components-ui-card-tsx), [`badge.tsx`](ui.md#components-ui-badge-tsx), [`separator.tsx`](ui.md#components-ui-separator-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts), [`finopsCurrency.ts`](#components-ai-finops-metrics-finopscurrency-ts)
+
+Notas de implementación:
+
+- El ahorro total se muestra en la moneda del reporte.
+- Si el reporte trae `metadata.periods` (vCenter), muestra el período analizado de cada fuente (inventario, métricas, tarifas, prefactura fija/variable…), porque pueden ser meses distintos.
 - Usado por: [`AiFinopsMetricsComponent.tsx`](#components-ai-finops-metrics-aifinopsmetricscomponent-tsx)
 
 Notas de implementación:
@@ -270,6 +282,22 @@ Interfaz `FinancialSummaryProps`:
 
 ---
 
+<a id="components-ai-finops-metrics-finopscurrency-ts"></a>
+## `components/ai-finops-metrics/finopsCurrency.ts`
+
+**Utilidades**
+
+Exporta:
+
+- función `getReportCurrency` `(data: AiFinopsMetrics): string` — `data.currency`, luego `metadata.currency`, o `USD`
+- función `currencyDigits` `(currency: string, usdDigits: number = 2): number` — 0 decimales para COP
+- función `formatMoney` `(value: number, currency: string, fractionDigits?: number): string` — `Intl.NumberFormat` con `es-CO` para COP y `en-US` para el resto
+
+- Usa: [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts)
+- Usado por: [`DetailedMetricsAnalysis.tsx`](#components-ai-finops-metrics-details-detailedmetricsanalysis-tsx), [`GeneralStatus.tsx`](#components-ai-finops-metrics-general-status-generalstatus-tsx), [`IdleResources.tsx`](#components-ai-finops-metrics-summary-idleresources-tsx)
+
+---
+
 <a id="components-ai-finops-metrics-summary-idleresources-tsx"></a>
 ## `components/ai-finops-metrics/summary/IdleResources.tsx`
 
@@ -287,13 +315,26 @@ Interfaz `IdleResourcesProps`:
 
 Internos:
 
-- función `formatCurrency` `(value: number)`
 - constante `REASON_META`
+- constante `ITEM_NAME_KEYS`
+- función `isVcenterIdle` `(idle: IdleResourcesData): boolean`
 - componente `ReasonBadge` `({ reason }: { reason: string })`
-- componente `DiskRow` `({ disk }: { disk: IdleDisk })`
-- componente `PublicIpRow` `({ ip }: { ip: IdlePublicIp })`
+- componente `EmptyIdleCard` `()`
+- componente `SavingsBanner` `({ total, currency, breakdown })`
+- componente `VcenterIdleResources` `({ idle, currency })`
+- componente `InventoryItemsCard` `({ title, description, emptyText, icon, accentClass, items, currency })`
+- componente `InventoryItemRow` `({ item, index, currency })`
+- componente `UnallocatedBillingCard` `({ billing }: { billing: UnallocatedBilling })`
+- componente `DiskRow` `({ disk, currency }: { disk: IdleDisk; currency: string })`
+- componente `PublicIpRow` `({ ip, currency }: { ip: IdlePublicIp; currency: string })`
 
-- Usa: [`card.tsx`](ui.md#components-ui-card-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts)
+- Usa: [`card.tsx`](ui.md#components-ui-card-tsx), [`aiFinopsMetricsInterfaces.ts`](../tipos.md#interfaces-ai-finops-metrics-aifinopsmetricsinterfaces-ts), [`finopsCurrency.ts`](#components-ai-finops-metrics-finopscurrency-ts)
+
+Notas de implementación:
+
+- AWS / Azure / GCP: discos inactivos (`idle_disks`) e IPs públicas inactivas (`idle_public_ips`).
+- vCenter (si `idle_resources` trae `powered_off_vms`, `snapshots` o `unallocated_billing`): VMs apagadas y snapshots, más la tarjeta *Facturación sin recurso asociado* (prefactura fija y variable que no se pudo asignar a ninguna VM; es una brecha de asignación, no un ahorro).
+- La forma de los elementos de `powered_off_vms` y `snapshots` aún no está confirmada con datos reales (las listas llegaron vacías), por eso se muestran de forma genérica: nombre (`name`, `vm_name`, `resource_name`, `snapshot_name` o `id`), hasta 4 atributos simples y el primer campo numérico de costo/ahorro.
 - Usado por: [`AiFinopsMetricsComponent.tsx`](#components-ai-finops-metrics-aifinopsmetricscomponent-tsx), [`DetailedMetricsAnalysis.tsx`](#components-ai-finops-metrics-details-detailedmetricsanalysis-tsx)
 
 ---
