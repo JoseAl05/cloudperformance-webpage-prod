@@ -14,16 +14,16 @@ import { AlertCircle, AtomIcon, Book, DollarSign, HardDrive, Info, ToolCase } fr
 import useSWR from 'swr';
 
 interface AiFinopsMetricsComponentProps {
-    startDate: Date;
-    endDate: Date;
-    cloud: string;
+    startDate?: Date;
+    endDate?: Date;
+    cloud?: string;
 }
 
 const isNonEmptyArray = <T,>(v: unknown): v is T[] => Array.isArray(v) && v.length > 0
 
 export const AiFinopsMetricsComponent = ({ startDate, endDate, cloud }: AiFinopsMetricsComponentProps) => {
 
-    const startDateFormatted = startDate.toISOString().replace('Z', '').slice(0, -4);
+    const startDateFormatted = startDate ? startDate.toISOString().replace('Z', '').slice(0, -4) : '';
     const endDateFormatted = endDate ? endDate.toISOString().replace('Z', '').slice(0, -4) : '';
 
     let url = '';
@@ -37,6 +37,9 @@ export const AiFinopsMetricsComponent = ({ startDate, endDate, cloud }: AiFinops
             break;
         case 'gcp':
             url = '/api/gcp/bridge/gcp/finops_metrics/get_finops_metrics'
+            break;
+        case 'vcenter':
+            url = '/api/vcenter/bridge/vcenter/finops_metrics/get_finops_metrics';
             break;
         default:
             break;

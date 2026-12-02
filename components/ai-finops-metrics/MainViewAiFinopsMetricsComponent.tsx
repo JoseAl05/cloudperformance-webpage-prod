@@ -3,6 +3,7 @@ import { UnusedCeComponent } from '@/components/gcp/vista-recursos/sin-uso/compu
 import { FiltersComponent as GcpFiltersComponent } from '@/components/general_gcp/filters/FiltersComponent'
 import { FiltersComponent as AwsFiltersComponent} from '@/components/general_aws/filters/FiltersComponent'
 import { FiltersComponent as AzureFiltersComponent } from '@/components/general_azure/filters/FiltersComponent'
+import { FiltersComponent as VcenterFiltersComponent } from '@/components/general_vcenter/filters/FiltersComponent'
 import { DollarSign, PieChart} from 'lucide-react'
 
 interface MainViewAiFinopsMetricsComponentProps {
@@ -50,6 +51,15 @@ export const MainViewAiFinopsMetricsComponent = ({cloud}: MainViewAiFinopsMetric
                 {
                     cloud === 'gcp' && (
                         <GcpFiltersComponent
+                            Component={AiFinopsMetricsComponent}
+                            dateFilter
+                            cloud={cloud}
+                        />
+                    )
+                }
+                {
+                    cloud === 'vcenter' && (
+                        <VcenterFiltersComponent
                             Component={AiFinopsMetricsComponent}
                             dateFilter
                             cloud={cloud}
