@@ -163,6 +163,7 @@ Interfaz `AiFinopsMetrics` (exportada):
 | `global_score_explanation` | `string` | no | — |
 | `total_potential_monthly_savings_usd` | `number` | no | — |
 | `total_potential_monthly_savings_explanation` | `string` | no | — |
+| `currency` | `string` | sí | Moneda de los montos (COP en vCenter; los campos `*_usd` están en esta moneda) |
 | `executive_summary` | `AiFinopsMetricsExecutiveSummary` | no | — |
 | `metrics_summary` | `AiFinopsMetricsSummary` | no | — |
 | `metrics_analysis` | `AiFinopsMetricsAnalysis` | no | — |
@@ -176,6 +177,10 @@ Interfaz `AiFinopsMetricsMetadata` (exportada):
 | `cloud_provider` | `string` | no | — |
 | `data_last_sync_time` | `string` | no | — |
 | `report_generation_date` | `string` | no | — |
+| `currency` | `string` | sí | — |
+| `period_mode` | `string` | sí | — |
+| `inventory_sync_time` | `string` | sí | — |
+| `periods` | `Record<string, AiFinopsMetricsPeriod>` | sí | Período (`label`, `billing_period`) usado por cada fuente (vCenter) |
 
 Interfaz `AiFinopsMetricsExecutiveSummary` (exportada):
 
@@ -214,7 +219,7 @@ Interfaz `AiFinopsMetricsAnalysis` (exportada):
 | `opportunity_cost` | `OpportunityCostAnalysis` | no | — |
 | `cost_volatility` | `CostVolatilityAnalysis` | no | — |
 | `cpu_efficiency` | `CpuEfficiencyAnalysis` | no | — |
-| `elasticity` | `ElasticityAnalysis` | no | — |
+| `elasticity` | `ElasticityAnalysis` | sí | No existe en vCenter |
 | `maturity_assessment` | `MaturityAssessmentAnalysis` | no | — |
 
 Interfaz `OpportunityCostRecommendationAnalysis` (exportada):
@@ -367,9 +372,15 @@ Interfaz `IdleResources` (exportada):
 | Campo | Tipo | Opcional | Descripción |
 |---|---|---|---|
 | `metric` | `string` | no | — |
-| `idle_disks` | `IdleDisk[]` | no | — |
-| `idle_public_ips` | `IdlePublicIp[]` | no | — |
+| `currency` | `string` | sí | — |
+| `idle_disks` | `IdleDisk[]` | sí | AWS / Azure / GCP |
+| `idle_public_ips` | `IdlePublicIp[]` | sí | AWS / Azure / GCP |
+| `powered_off_vms` | `IdleInventoryItem[]` | sí | vCenter |
+| `snapshots` | `IdleInventoryItem[]` | sí | vCenter |
+| `unallocated_billing` | `UnallocatedBilling` | sí | vCenter: prefactura sin VM asociada (`description`, `billing_period`, `currency`, `fijo`/`variable` con `cost` y `billed_hosts`, `total_cost`) |
 | `total_savings_usd` | `number` | no | — |
+
+Tipos relacionados: `IdleInventoryItem` = `Record<string, unknown>`; `UnallocatedBillingCategory` (`cost`, `billed_hosts`); `UnallocatedBilling`; `AiFinopsMetricsPeriod` (`label`, `billing_period`). El pronóstico determinístico acepta además `currency`, `selection_metric`, `preprocessing.trailing_dates_dropped`, `diagnostics.daily_median_usd`, `diagnostics.implausible_candidates` y el modelo `rwd` (Random Walk + Drift) en `projections`, `backtest_mape_pct` y `backtest_wape_pct`; `ces` pasa a ser opcional.
 
 - Usado por: [`AiFinopsMetricsComponent.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-aifinopsmetricscomponent-tsx), [`DetailedMetricsAnalysis.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-details-detailedmetricsanalysis-tsx), [`GeneralStatus.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-general-status-generalstatus-tsx), [`AnalyzedMetricsSummary.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-summary-analyzedmetricssummary-tsx), [`FinancialSummary.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-summary-financialsummary-tsx), [`IdleResources.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-summary-idleresources-tsx), [`TechnicalSummary.tsx`](components/ai-finops-metrics.md#components-ai-finops-metrics-summary-technicalsummary-tsx)
 

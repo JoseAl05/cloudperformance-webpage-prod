@@ -610,6 +610,8 @@ Internos:
 
 **Módulo**
 
+Cada fila de la tabla representa el período seleccionado (métricas y clasificación calculadas por la API sobre todas las lecturas del rango); el detalle del recurso muestra el historial por sincronización con las columnas de `historyColumns`. Las vistas de Azure (VM, nodos AKS, Azure Database) y GCP (Compute Engine, Instance Groups, GKE, Filestore) también definen `historyColumns`.
+
 Exporta:
 
 - constante `AWS_EC2` = `awsCompute('ec2', 'EC2', 'EC2 Instance')`
@@ -966,6 +968,7 @@ Interfaz `UnusedViewConfig` (exportada) — Configuración de una vista de recur
 **Módulo**
 
 Configuración de cada vista de "Recursos sin uso" (grupo por métricas; rutas /api/{cloud}/unused/{resource}/*).
+Las VMs / VMSS de Azure usan la misma regla que AWS y GCP (`CPU_RULE`): la API diagnostica con el promedio de CPU de todo el período.
 Lo común (tarjetas, gráficos, tabla, detalle) está en los componentes de `components/shared/unused`.
 
 Exporta:

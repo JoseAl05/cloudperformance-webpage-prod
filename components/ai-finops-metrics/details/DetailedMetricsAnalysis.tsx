@@ -54,6 +54,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { IdleResources } from '@/components/ai-finops-metrics/summary/IdleResources';
+import { currencyDigits, formatMoney, getReportCurrency } from '@/components/ai-finops-metrics/finopsCurrency';
 
 interface DetailedMetricsAnalysisProps {
     data: AiFinopsMetrics;
@@ -71,23 +72,29 @@ const METRIC_OPTIONS = [
 
 export const DetailedMetricsAnalysis = ({ data }: DetailedMetricsAnalysisProps) => {
     const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+    const currency = getReportCurrency(data);
+    const metricOptions = METRIC_OPTIONS.filter(
+        (option) => option.value !== 'elasticity' || !!data?.metrics_analysis?.elasticity
+    );
 
     const renderContent = () => {
         if (!data || !data.metrics_analysis) return <EmptyState />;
 
         switch (selectedMetric) {
             case 'opportunity_cost':
-                return <OpportunityCostDetail metricData={data.metrics_analysis.opportunity_cost} />;
+                return <OpportunityCostDetail metricData={data.metrics_analysis.opportunity_cost} currency={currency} />;
             case 'cost_volatility':
-                return <StandardMetricDetail metricData={data.metrics_analysis.cost_volatility} type="cost_volatility" />;
+                return <StandardMetricDetail metricData={data.metrics_analysis.cost_volatility} type="cost_volatility" currency={currency} />;
             case 'cpu_efficiency':
-                return <StandardMetricDetail metricData={data.metrics_analysis.cpu_efficiency} type="cpu_efficiency" />;
+                return <StandardMetricDetail metricData={data.metrics_analysis.cpu_efficiency} type="cpu_efficiency" currency={currency} />;
             case 'elasticity':
-                return <StandardMetricDetail metricData={data.metrics_analysis.elasticity} type="elasticity" />;
+                return data.metrics_analysis.elasticity
+                    ? <StandardMetricDetail metricData={data.metrics_analysis.elasticity} type="elasticity" currency={currency} />
+                    : <EmptyState />;
             case 'maturity_assessment':
                 return <MaturityDetail metricData={data.metrics_analysis.maturity_assessment} />;
             case 'spending_forecast':
-                return <ForecastDetail forecastData={data.spending_forecast} />;
+                return <ForecastDetail forecastData={data.spending_forecast} currency={currency} />;
             case 'idle_resources':
                 return <IdleResources data={data} />
             default:
@@ -113,7 +120,7 @@ export const DetailedMetricsAnalysis = ({ data }: DetailedMetricsAnalysisProps) 
                             <SelectValue placeholder="Seleccionar métrica..." />
                         </SelectTrigger>
                         <SelectContent>
-                            {METRIC_OPTIONS.map((option) => (
+                            {metricOptions.map((option) => (
                                 <SelectItem key={option.value} value={option.value}>
                                     <div className="flex items-center gap-2">
                                         <option.icon className="h-4 w-4 text-muted-foreground" />
@@ -170,11 +177,12 @@ const EmptyState = () => (
 interface StandardMetricDetailProps {
     metricData: CostVolatilityAnalysis | CpuEfficiencyAnalysis | ElasticityAnalysis;
     type: 'cost_volatility' | 'cpu_efficiency' | 'elasticity';
+    currency: string;
 }
 
 const ITEMS_PER_PAGE = 5;
 
-const StandardMetricDetail = ({ metricData, type }: StandardMetricDetailProps) => {
+const StandardMetricDetail = ({ metricData, type, currency }: StandardMetricDetailProps) => {
     const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -350,15 +358,28 @@ const StandardMetricDetail = ({ metricData, type }: StandardMetricDetailProps) =
                                                     {resource.resource_id}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950/20 px-3 py-1.5 rounded border border-green-100 dark:border-green-900 self-start shrink-0">
-                                                <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
-                                                <div className="text-right">
-                                                    <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Ahorro Est.</div>
-                                                    <div className="font-bold text-sm text-green-700 dark:text-green-300 leading-none">
-                                                        {resource.potential_savings_usd ? `$${resource.potential_savings_usd}` : '-'}
+                                            {resource.potential_savings_usd !== undefined && resource.resource_cost_usd === undefined ? (
+                                                // Reportes anteriores: traían un ahorro estimado por recurso.
+                                                <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950/20 px-3 py-1.5 rounded border border-green-100 dark:border-green-900 self-start shrink-0">
+                                                    <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                                    <div className="text-right">
+                                                        <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Ahorro Est.</div>
+                                                        <div className="font-bold text-sm text-green-700 dark:text-green-300 leading-none">
+                                                            {resource.potential_savings_usd ? formatMoney(resource.potential_savings_usd, currency) : '-'}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded border border-border self-start shrink-0">
+                                                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                                                    <div className="text-right">
+                                                        <div className="text-[10px] text-muted-foreground uppercase leading-none mb-0.5">Costo Mensual</div>
+                                                        <div className="font-bold text-sm leading-none">
+                                                            {resource.resource_cost_usd != null ? formatMoney(resource.resource_cost_usd, currency) : '-'}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                         <Separator className="bg-border/60" />
                                         <div className="grid md:grid-cols-2 gap-6">
@@ -426,7 +447,7 @@ const StandardMetricDetail = ({ metricData, type }: StandardMetricDetailProps) =
     );
 };
 
-const OpportunityCostDetail = ({ metricData }: { metricData: OpportunityCostAnalysis }) => {
+const OpportunityCostDetail = ({ metricData, currency }: { metricData: OpportunityCostAnalysis; currency: string }) => {
     return (
         <div className="space-y-6 animate-in fade-in zoom-in-95 duration-300">
             <Card>
@@ -450,7 +471,7 @@ const OpportunityCostDetail = ({ metricData }: { metricData: OpportunityCostAnal
                                 <TrendingUp className="h-3.5 w-3.5 text-green-600 dark:text-green-400" /> Ahorro Potencial Total
                             </p>
                             <p className="text-2xl font-bold text-green-700 dark:text-green-300 tabular-nums mt-1">
-                                ${metricData.total_potential_savings_usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {formatMoney(metricData.total_potential_savings_usd, currency)}
                             </p>
                         </div>
                         <div className="bg-red-50 dark:bg-red-950/20 p-3 rounded-lg border border-red-100 dark:border-red-900">
@@ -458,7 +479,7 @@ const OpportunityCostDetail = ({ metricData }: { metricData: OpportunityCostAnal
                                 <TrendingDown className="h-3.5 w-3.5 text-red-600 dark:text-red-400" /> Costo de Inacción Total
                             </p>
                             <p className="text-2xl font-bold text-red-700 dark:text-red-300 tabular-nums mt-1">
-                                ${metricData.total_inaction_costs_usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {formatMoney(metricData.total_inaction_costs_usd, currency)}
                             </p>
                         </div>
                     </div>
@@ -624,7 +645,7 @@ const trendLabel = (direction: string) => {
     return 'Estable';
 };
 
-const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spending_forecast'] }) => {
+const ForecastDetail = ({ forecastData, currency }: { forecastData: AiFinopsMetrics['spending_forecast']; currency: string }) => {
     const det = forecastData.deterministic;
     const ai = forecastData.ai_interpretation;
 
@@ -668,12 +689,14 @@ const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spend
                                 title="Corto Plazo"
                                 icon={Zap}
                                 iconColor="text-amber-500"
+                                currency={currency}
                             />
                             <ForecastCard
                                 periods={ai.long_term_forecast}
                                 title="Largo Plazo"
                                 icon={BarChart3}
                                 iconColor="text-indigo-500"
+                                currency={currency}
                             />
                         </div>
                         <div className="p-4 rounded-lg border bg-muted/20">
@@ -746,12 +769,12 @@ const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spend
                                 icon={<TrendIcon direction={det.diagnostics.trend_direction} />}
                                 label="Tendencia"
                                 value={trendLabel(det.diagnostics.trend_direction)}
-                                hint={`${det.diagnostics.trend_slope_usd_per_day >= 0 ? '+' : ''}$${det.diagnostics.trend_slope_usd_per_day.toFixed(4)}/día`}
+                                hint={`${det.diagnostics.trend_slope_usd_per_day >= 0 ? '+' : ''}${formatMoney(det.diagnostics.trend_slope_usd_per_day, currency, currencyDigits(currency, 4))}/día`}
                             />
                             <StatTile
                                 icon={<DollarSign className="h-4 w-4 text-emerald-500" />}
                                 label="Gasto diario medio"
-                                value={`$${det.diagnostics.daily_mean_usd.toLocaleString()}`}
+                                value={formatMoney(det.diagnostics.daily_mean_usd, currency)}
                             />
                             <StatTile
                                 icon={<Percent className="h-4 w-4 text-indigo-500" />}
@@ -779,6 +802,7 @@ const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spend
                                 title="Corto Plazo"
                                 icon={Zap}
                                 iconColor="text-amber-500"
+                                currency={currency}
                             />
                             <ForecastCard
                                 periods={ai.long_term_forecast}
@@ -786,6 +810,7 @@ const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spend
                                 title="Largo Plazo"
                                 icon={BarChart3}
                                 iconColor="text-indigo-500"
+                                currency={currency}
                             />
                         </div>
 
@@ -795,6 +820,7 @@ const ForecastDetail = ({ forecastData }: { forecastData: AiFinopsMetrics['spend
                             wape={det.backtest_wape_pct}
                             recommended={det.recommended_method}
                             modelsConsidered={det.diagnostics.models_considered}
+                            currency={currency}
                         />
 
                         {(det.preprocessing.outlier_dates_adjusted.length > 0 ||
@@ -854,9 +880,10 @@ interface ModelComparisonTableProps {
     wape?: AiFinopsMetricsForecastDeterministic['backtest_wape_pct'];
     recommended: string;
     modelsConsidered: string[];
+    currency: string;
 }
 
-const ModelComparisonTable = ({ projections, mape, wape, recommended, modelsConsidered }: ModelComparisonTableProps) => {
+const ModelComparisonTable = ({ projections, mape, wape, recommended, modelsConsidered, currency }: ModelComparisonTableProps) => {
     const wapeByModel = (wape ?? {}) as Record<string, number | undefined>;
     const hasWape = modelsConsidered.some((key) => typeof wapeByModel[key] === 'number');
     const rows = modelsConsidered.map((key) => ({
@@ -912,10 +939,10 @@ const ModelComparisonTable = ({ projections, mape, wape, recommended, modelsCons
                                         </span>
                                     </td>
                                     <td className="px-4 py-2 text-right font-mono">
-                                        {typeof r.thirty === 'number' ? `$${r.thirty.toFixed(0)}` : '—'}
+                                        {typeof r.thirty === 'number' ? formatMoney(r.thirty, currency, 0) : '—'}
                                     </td>
                                     <td className="px-4 py-2 text-right font-mono">
-                                        {typeof r.ninety === 'number' ? `$${r.ninety.toFixed(0)}` : '—'}
+                                        {typeof r.ninety === 'number' ? formatMoney(r.ninety, currency, 0) : '—'}
                                     </td>
                                     {hasWape && (
                                         <td className="px-4 py-2 text-right font-mono tabular-nums font-semibold text-foreground">
@@ -941,9 +968,10 @@ interface ForecastCardProps {
     title: string;
     icon: React.ElementType;
     iconColor: string;
+    currency: string;
 }
 
-const ForecastCard = ({ periods, interval, title, icon: Icon, iconColor }: ForecastCardProps) => {
+const ForecastCard = ({ periods, interval, title, icon: Icon, iconColor, currency }: ForecastCardProps) => {
     const getConfidenceBadge = (confidence: string) => (
         <Badge className={`${getConfidenceClasses(confidence)} border-0 ml-auto`}>{confidence}</Badge>
     );
@@ -959,13 +987,13 @@ const ForecastCard = ({ periods, interval, title, icon: Icon, iconColor }: Forec
                 <div>
                     <span className="text-xs text-muted-foreground uppercase">Gasto Estimado ({periods.period})</span>
                     <div className="text-3xl font-bold mt-1 tracking-tight">
-                        ${periods.predicted_spend_usd.toFixed(0)}
+                        {formatMoney(periods.predicted_spend_usd, currency, 0)}
                     </div>
                     {interval && (
                         <div className="mt-2 text-xs text-muted-foreground">
                             <span className="uppercase tracking-wider">Intervalo de Confianza</span>
                             <div className="font-mono mt-0.5 text-foreground/80">
-                                ${interval.low.toFixed(0)} — ${interval.high.toFixed(0)}
+                                {formatMoney(interval.low, currency, 0)} — {formatMoney(interval.high, currency, 0)}
                             </div>
                         </div>
                     )}
@@ -982,7 +1010,7 @@ const ForecastCard = ({ periods, interval, title, icon: Icon, iconColor }: Forec
                                 <span className="text-sm font-semibold text-foreground">{driver.service_name}</span>
                                 {driver.value_detected > 0 && (
                                     <span className="text-xs font-mono text-muted-foreground">
-                                        ${driver.value_detected.toFixed(0)}
+                                        {formatMoney(driver.value_detected, currency, 0)}
                                     </span>
                                 )}
                             </div>

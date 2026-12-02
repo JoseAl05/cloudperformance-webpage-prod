@@ -153,7 +153,7 @@ const azureBase = {
     attributes: AZURE_ATTRIBUTES,
     hasSeries: true,
     metricOverrides: AZURE_OVERRIDES,
-    diagnosisRule: 'CPU y memoria bajo el umbral = infrautilizada; solo una de ellas = bajo uso.',
+    diagnosisRule: CPU_RULE,
 };
 
 export const AZURE_VM_UNUSED: UnusedViewConfig = {

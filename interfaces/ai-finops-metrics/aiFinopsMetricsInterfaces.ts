@@ -57,6 +57,9 @@ export interface ResourceDetail {
   resource_type: string;
   specific_evidence: string;
   suggested_action: string;
+  /** Costo mensual del recurso (reportes nuevos). No es un ahorro. */
+  resource_cost_usd?: number | null;
+  /** Reportes anteriores: ahorro estimado por recurso. */
   potential_savings_usd?: number;
 }
 
@@ -86,6 +89,7 @@ export interface AiFinopsMetrics {
   global_score_explanation: string;
   total_potential_monthly_savings_usd: number;
   total_potential_monthly_savings_explanation: string;
+  currency?: string;
   executive_summary: AiFinopsMetricsExecutiveSummary;
   metrics_summary: AiFinopsMetricsSummary;
   metrics_analysis: AiFinopsMetricsAnalysis;
@@ -93,10 +97,19 @@ export interface AiFinopsMetrics {
   spending_forecast: AiFinopsMetricsForecast;
 }
 
+export interface AiFinopsMetricsPeriod {
+  label: string;
+  billing_period: string;
+}
+
 export interface AiFinopsMetricsMetadata {
   cloud_provider: string;
   data_last_sync_time: string;
   report_generation_date: string;
+  currency?: string;
+  period_mode?: string;
+  inventory_sync_time?: string;
+  periods?: Record<string, AiFinopsMetricsPeriod>;
 }
 
 export interface AiFinopsMetricsExecutiveSummary {
@@ -125,7 +138,7 @@ export interface AiFinopsMetricsAnalysis {
   opportunity_cost: OpportunityCostAnalysis;
   cost_volatility: CostVolatilityAnalysis;
   cpu_efficiency: CpuEfficiencyAnalysis;
-  elasticity: ElasticityAnalysis;
+  elasticity?: ElasticityAnalysis;
   maturity_assessment: MaturityAssessmentAnalysis;
 }
 
@@ -204,12 +217,17 @@ export interface AiFinopsMetricsForecastDeterministic {
   data_points_analyzed: number;
   frequency: string;
   season_length: number;
+  currency?: string;
+  selection_metric?: string;
   preprocessing: {
     trailing_days_dropped: number;
+    trailing_dates_dropped?: string[];
     outlier_dates_adjusted: string[];
   };
   diagnostics: {
     daily_mean_usd: number;
+    daily_median_usd?: number;
+    implausible_candidates?: string[];
     trend_slope_usd_per_day: number;
     trend_direction: string;
     weekly_seasonality_detected: boolean;
@@ -228,8 +246,10 @@ export interface AiFinopsMetricsForecastDeterministic {
     forecast_90d_autoarima: number;
     forecast_30d_autotheta: number;
     forecast_90d_autotheta: number;
-    forecast_30d_ces: number;
-    forecast_90d_ces: number;
+    forecast_30d_ces?: number;
+    forecast_90d_ces?: number;
+    forecast_30d_rwd?: number;
+    forecast_90d_rwd?: number;
   };
   interval_80_usd: {
     '30d': {
@@ -247,13 +267,15 @@ export interface AiFinopsMetricsForecastDeterministic {
     autoets: number;
     autoarima: number;
     autotheta: number;
-    ces: number;
+    ces?: number;
+    rwd?: number;
   };
   backtest_wape_pct?: {
     autoets?: number;
     autoarima?: number;
     autotheta?: number;
     ces?: number;
+    rwd?: number;
   };
   recommended_method: string;
   confidence_level: string;
@@ -301,9 +323,29 @@ export interface IdlePublicIp {
   monthly_cost_in_usd: number;
 }
 
+export type IdleInventoryItem = Record<string, unknown>;
+
+export interface UnallocatedBillingCategory {
+  cost: number;
+  billed_hosts: number;
+}
+
+export interface UnallocatedBilling {
+  description: string;
+  billing_period: string;
+  currency: string;
+  fijo: UnallocatedBillingCategory;
+  variable: UnallocatedBillingCategory;
+  total_cost: number;
+}
+
 export interface IdleResources {
   metric: string;
-  idle_disks: IdleDisk[];
-  idle_public_ips: IdlePublicIp[];
+  currency?: string;
+  idle_disks?: IdleDisk[];
+  idle_public_ips?: IdlePublicIp[];
+  powered_off_vms?: IdleInventoryItem[];
+  snapshots?: IdleInventoryItem[];
+  unallocated_billing?: UnallocatedBilling;
   total_savings_usd: number;
 }
