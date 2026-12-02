@@ -1,5 +1,5 @@
 {
-  "total": 1904,
+  "total": 1902,
   "files": {
     "app/(auth)/login/page.tsx": 1,
     "app/(profile)/(comparacion)/comparacion-nubes/intranube/computo/page.tsx": 1,
@@ -18,7 +18,7 @@
     "app/api/perfilamiento/users/route.ts": 5,
     "components/ai-finops-metrics/AiFinopsMetricsComponent.tsx": 1,
     "components/ai-finops-metrics/details/DetailedMetricsAnalysis.tsx": 3,
-    "components/ai-finops-metrics/MainViewAiFinopsMetricsComponent.tsx": 3,
+    "components/ai-finops-metrics/MainViewAiFinopsMetricsComponent.tsx": 1,
     "components/ai-recommendation-statuses/AiRecommendationStatusesComponent.tsx": 1,
     "components/ai-recommendation-statuses/info/AiRecommendationStatusesInfoComponent.tsx": 3,
     "components/ai-recommendation-statuses/MainViewAiRecommendationStatusesComponent.tsx": 1,
