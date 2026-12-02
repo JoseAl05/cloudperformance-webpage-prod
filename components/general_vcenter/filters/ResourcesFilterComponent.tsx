@@ -17,14 +17,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import useSWR from 'swr'
 import { LoaderComponent } from '@/components/general_aws/LoaderComponent'
 import { toApiDate } from '@/lib/consumption'
+import type { DatabaseEngine } from './DatabaseEngineFilterComponent'
 
 const ALL = 'all';
 
-export type VcenterResourceService = 'all' | 'unused';
+export type VcenterResourceService = 'all' | 'unused' | 'database';
 
 const RESOURCE_ENDPOINTS: Record<VcenterResourceService, string> = {
-    all: 'all_resources',
-    unused: 'all_unused_resources',
+    all: '/resources/all_resources',
+    unused: '/resources/all_unused_resources',
+    database: '/vcenter/database-resources/vm/options',
 };
 
 interface ResourcesFilterComponentProps {
@@ -34,6 +36,8 @@ interface ResourcesFilterComponentProps {
     endDate?: Date;
     isResourceMultiSelect: boolean;
     service?: VcenterResourceService;
+    databaseEngine?: DatabaseEngine | null;
+    databaseEngineReady?: boolean;
 }
 
 interface ResourceItem {
@@ -41,18 +45,39 @@ interface ResourceItem {
     resource_ip: string;
 }
 
-const getUrl = (service: VcenterResourceService, startDate?: Date, endDate?: Date) => {
+const getUrl = (
+    service: VcenterResourceService,
+    startDate?: Date,
+    endDate?: Date,
+    databaseEngine: DatabaseEngine | null = 'all',
+    databaseEngineReady = true,
+) => {
     if (!startDate || !endDate) return null;
+    if (service === 'database' && (!databaseEngineReady || databaseEngine === null)) return null;
     const params = new URLSearchParams({ date_from: toApiDate(startDate), date_to: toApiDate(endDate) });
-    return `/api/vcenter/bridge/resources/${RESOURCE_ENDPOINTS[service]}?${params.toString()}`;
+    if (service === 'database' && databaseEngine !== null && databaseEngine !== 'all') {
+        params.set('engine', databaseEngine);
+    }
+    return `/api/vcenter/bridge${RESOURCE_ENDPOINTS[service]}?${params.toString()}`;
 }
 
 export const ResourcesFilterComponent = ({
-    resourceIp, setResourceIp, startDate, endDate, isResourceMultiSelect, service = 'all'
+    resourceIp,
+    setResourceIp,
+    startDate,
+    endDate,
+    isResourceMultiSelect,
+    service = 'all',
+    databaseEngine = 'all',
+    databaseEngineReady = true,
 }: ResourcesFilterComponentProps) => {
     const [open, setOpen] = useState(false);
+    const waitingForDatabaseEngine = service === 'database' && (!databaseEngineReady || databaseEngine === null);
 
-    const url = useMemo(() => getUrl(service, startDate, endDate), [service, startDate, endDate]);
+    const url = useMemo(
+        () => getUrl(service, startDate, endDate, databaseEngine, databaseEngineReady),
+        [service, startDate, endDate, databaseEngine, databaseEngineReady],
+    );
 
     const { data, error, isLoading } = useSWR<ResourceItem[]>(url, fetcherGet, {
         revalidateOnFocus: false,
@@ -89,7 +114,7 @@ export const ResourcesFilterComponent = ({
     useEffect(() => {
         if (isLoading || !hasData) return;
 
-        if (!isResourceMultiSelect && (resourceIp === '' || resourceIp === ALL)) {
+        if (!isResourceMultiSelect && (resourceIp === '' || resourceIp === ALL || !allIps.includes(resourceIp))) {
             setResourceIp(allIps[0]);
             return;
         }
@@ -114,8 +139,11 @@ export const ResourcesFilterComponent = ({
     };
 
     const getDisplayText = () => {
-        if (isLoading) return 'Cargando...';
-        if (!hasData) return 'Sin recursos';
+        if (waitingForDatabaseEngine) return 'Seleccione primero un motor';
+        if (isLoading) return 'Cargando recursos...';
+        if (!hasData) return service === 'database'
+            ? 'Sin recursos para el período seleccionado'
+            : 'Sin recursos';
 
         if (isResourceMultiSelect && isAllSelected) return 'Todos los Recursos';
         if (selectedIps.length === 0) return 'Seleccionar recursos...';
@@ -205,10 +233,13 @@ export const ResourcesFilterComponent = ({
                     role='combobox'
                     aria-expanded={open}
                     className='w-full justify-between bg-transparent hover:bg-accent'
-                    disabled={!hasData || isLoading}
+                    disabled={waitingForDatabaseEngine || !hasData || isLoading}
                 >
                     {isLoading ? (
-                        <LoaderComponent size='small' />
+                        <span className="flex min-w-0 items-center gap-2">
+                            <LoaderComponent size='small' />
+                            <span className="truncate">Cargando recursos...</span>
+                        </span>
                     ) : (
                         <>
                             <span className="truncate text-left max-w-[90%]">

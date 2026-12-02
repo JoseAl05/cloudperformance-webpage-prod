@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react';
-import { Building2, HardDrive, Receipt } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Building2, Database, HardDrive, Receipt } from 'lucide-react';
 import { BaseFiltersComponent } from '@/components/shared/filters/BaseFiltersComponent';
 import { readFilterParam, setFilterDates, setFilterParam } from '@/lib/filters';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,6 +17,11 @@ import {
     parseBusinessUnit,
     type BusinessUnit
 } from './BusinessUnitFilterComponent';
+import {
+    DatabaseEngineFilterComponent,
+    parseDatabaseEngine,
+    type DatabaseEngine,
+} from './DatabaseEngineFilterComponent';
 
 
 interface FiltersComponentProps {
@@ -26,6 +31,7 @@ interface FiltersComponentProps {
         resourceIp?: string;
         billingType?: BillingType;
         businessUnit?: BusinessUnit;
+        databaseEngine?: DatabaseEngine;
         cloud?: string;
     }) => React.JSX.Element;
 
@@ -35,6 +41,7 @@ interface FiltersComponentProps {
     resourceService?: VcenterResourceService;
     billingTypeFilter?: boolean;
     businessUnitFilter?: boolean;
+    databaseEngineFilter?: boolean;
     cloud: string;
 }
 
@@ -46,13 +53,17 @@ export const FiltersComponent = ({
     resourceService = 'all',
     billingTypeFilter = false,
     businessUnitFilter = false,
+    databaseEngineFilter = false,
     cloud
 }: FiltersComponentProps) => {
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterday = useMemo(() => {
+        const date = new Date();
+        date.setDate(date.getDate() - 1);
+        return date;
+    }, []);
 
     // const parseDate = (value: string | null): Date | undefined => {
     //     if (!value) return undefined;
@@ -60,13 +71,14 @@ export const FiltersComponent = ({
     //     return Number.isNaN(date.getTime()) ? undefined : date;
     // };
 
-    const getInitialFilters = () => {
+    const getInitialFilters = useCallback(() => {
         const startDateParam = readFilterParam(searchParams, 'dateFrom');
         const endDateParam = readFilterParam(searchParams, 'dateTo');
 
         const resourceParam = readFilterParam(searchParams, 'resourceIds');
         const billingTypeParam = searchParams.get('billingType');
         const businessUnitParam = searchParams.get('businessUnit');
+        const databaseEngineParam = searchParams.get('databaseEngine');
 
         const startDate = startDateParam ? new Date(startDateParam) : yesterday;
         const endDate = endDateParam ? new Date(endDateParam) : new Date();
@@ -76,9 +88,11 @@ export const FiltersComponent = ({
             endDate,
             resourceIp: resourceParam || 'all',
             billingType: parseBillingType(billingTypeParam),
-            businessUnit: parseBusinessUnit(businessUnitParam)
+            businessUnit: parseBusinessUnit(businessUnitParam),
+            databaseEngine: parseDatabaseEngine(databaseEngineParam),
+            databaseEngineExplicit: databaseEngineParam !== null,
         };
-    };
+    }, [searchParams, yesterday]);
 
     const [filters, setFilters] = useState(getInitialFilters);
 
@@ -86,6 +100,10 @@ export const FiltersComponent = ({
     const [tempResourceIp, setTempResourceIp] = useState<string>(filters.resourceIp);
     const [tempBillingType, setTempBillingType] = useState<BillingType>(filters.billingType);
     const [tempBusinessUnit, setTempBusinessUnit] = useState<BusinessUnit>(filters.businessUnit);
+    const [tempDatabaseEngine, setTempDatabaseEngine] = useState<DatabaseEngine | null>(
+        databaseEngineFilter && !filters.databaseEngineExplicit ? null : filters.databaseEngine,
+    );
+    const [databaseEnginesReady, setDatabaseEnginesReady] = useState(!databaseEngineFilter);
 
     useEffect(() => {
         const newFilters = getInitialFilters();
@@ -94,23 +112,46 @@ export const FiltersComponent = ({
         setTempResourceIp(newFilters.resourceIp);
         setTempBillingType(newFilters.billingType);
         setTempBusinessUnit(newFilters.businessUnit);
-    }, [searchParams]);
+        setTempDatabaseEngine(
+            databaseEngineFilter && !newFilters.databaseEngineExplicit ? null : newFilters.databaseEngine,
+        );
+    }, [databaseEngineFilter, getInitialFilters]);
 
-    const onChange = (dates: [Date | null, Date | null]) => setTempRange(dates);
+    const onChange = (dates: [Date | null, Date | null]) => {
+        setTempRange(dates);
+        if (databaseEngineFilter) {
+            setTempDatabaseEngine(null);
+            setTempResourceIp('');
+        }
+    };
 
-    const tempStartDate = useMemo(() => (tempRange[0] ?? filters.startDate), [tempRange, filters.startDate]);
-    const tempEndDate = useMemo(() => (tempRange[1] ?? filters.endDate), [tempRange, filters.endDate]);
+    const tempStartDate = useMemo(
+        () => databaseEngineFilter ? (tempRange[0] ?? undefined) : (tempRange[0] ?? filters.startDate),
+        [databaseEngineFilter, tempRange, filters.startDate],
+    );
+    const tempEndDate = useMemo(
+        () => databaseEngineFilter ? (tempRange[1] ?? undefined) : (tempRange[1] ?? filters.endDate),
+        [databaseEngineFilter, tempRange, filters.endDate],
+    );
+
+    const handleDatabaseEngineChange = (databaseEngine: DatabaseEngine) => {
+        setTempDatabaseEngine(databaseEngine);
+        setTempResourceIp('');
+    };
 
     const applyFilters = () => {
         const [start, end] = tempRange;
         if (!start || !end) return;
+        if (databaseEngineFilter && tempDatabaseEngine === null) return;
 
         const newFilters = {
             startDate: start,
             endDate: end,
             resourceIp: tempResourceIp || 'all',
             billingType: tempBillingType,
-            businessUnit: tempBusinessUnit
+            businessUnit: tempBusinessUnit,
+            databaseEngine: tempDatabaseEngine ?? 'all',
+            databaseEngineExplicit: tempDatabaseEngine !== null,
         };
 
         setFilters(newFilters);
@@ -120,6 +161,9 @@ export const FiltersComponent = ({
         setFilterParam(query, 'resourceIds', newFilters.resourceIp);
         if (newFilters.billingType !== 'all') query.set('billingType', newFilters.billingType);
         if (newFilters.businessUnit !== 'all') query.set('businessUnit', newFilters.businessUnit);
+        if (databaseEngineFilter || newFilters.databaseEngine !== 'all') {
+            query.set('databaseEngine', newFilters.databaseEngine);
+        }
 
         router.push(`${window.location.pathname}?${query.toString()}`);
     };
@@ -130,7 +174,9 @@ export const FiltersComponent = ({
             endDate: new Date(),
             resourceIp: 'all',
             billingType: 'all' as BillingType,
-            businessUnit: 'all' as BusinessUnit
+            businessUnit: 'all' as BusinessUnit,
+            databaseEngine: 'all' as DatabaseEngine,
+            databaseEngineExplicit: false,
         };
 
         setFilters(defaultFilters);
@@ -138,6 +184,7 @@ export const FiltersComponent = ({
         setTempResourceIp('all');
         setTempBillingType('all');
         setTempBusinessUnit('all');
+        setTempDatabaseEngine(databaseEngineFilter ? null : 'all');
 
         router.push(window.location.pathname);
     };
@@ -154,10 +201,25 @@ export const FiltersComponent = ({
                     resourceIp={filters.resourceIp}
                     billingType={filters.billingType}
                     businessUnit={filters.businessUnit}
+                    databaseEngine={filters.databaseEngine}
                     cloud={cloud}
                 />
             }
         >
+            {databaseEngineFilter && (
+                <div className="space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <Database className="h-4 w-4" /> Motor
+                    </label>
+                    <DatabaseEngineFilterComponent
+                        databaseEngine={tempDatabaseEngine}
+                        setDatabaseEngine={handleDatabaseEngineChange}
+                        startDate={tempStartDate}
+                        endDate={tempEndDate}
+                        onReadyChange={setDatabaseEnginesReady}
+                    />
+                </div>
+            )}
             {resourceFilter && (
                 <div className='space-y-2'>
                     <label className='text-sm font-medium text-foreground flex items-center gap-2'>
@@ -170,6 +232,8 @@ export const FiltersComponent = ({
                         endDate={tempEndDate}
                         isResourceMultiSelect={isResourceMultiSelect}
                         service={resourceService}
+                        databaseEngine={tempDatabaseEngine}
+                        databaseEngineReady={databaseEnginesReady}
                     />
                 </div>
             )}
