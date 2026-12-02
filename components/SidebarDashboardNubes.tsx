@@ -341,6 +341,7 @@ const NAV: Record<Provider, NavItem[]> = {
             icon: Box,
             items: [
                 { label: 'Máquinas Virtuales', icon: Computer, href: '/cloud-vcenter/recursos/maquinas-virtuales' },
+                { label: 'Bases de Datos', icon: Database, href: '/cloud-vcenter/recursos/bases-de-datos' },
             ],
         },
     ],

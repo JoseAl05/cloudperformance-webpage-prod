@@ -9,21 +9,27 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ResourceSeriesTab } from '@/components/shared/consumption/ResourceSeriesTab';
 import { DataStateComponent } from '@/components/shared/DataStateComponent';
 import { VCENTER_VM } from '@/components/shared/consumption/consumptionConfigs';
+import { DatabaseMetricSeriesComponent } from '@/components/vcenter/vista-recursos-db/DatabaseMetricSeriesComponent';
 import { fetcher } from '@/lib/fetcher';
 import { formatCurrency } from '@/lib/format';
 import { formatDateTime, formatValue, getResourceValue, toApiDate } from '@/lib/consumption';
 import type { QueryParams } from '@/lib/consumption';
 import type { ConsumptionInfoResponse, ConsumptionResource } from '@/interfaces/consumption';
+import type { DatabaseEngine } from '@/components/general_vcenter/filters/DatabaseEngineFilterComponent';
 
 interface VmResourceContentProps {
     resource: ConsumptionResource;
     params: QueryParams;
+    metricMode: 'all' | 'database';
+    databaseEngine: DatabaseEngine;
 }
 
 interface VmResourceComponentProps {
     startDate?: Date;
     endDate?: Date;
     resourceIp?: string;
+    metricMode?: 'all' | 'database';
+    databaseEngine?: DatabaseEngine;
 }
 
 const SWR_OPTIONS = { revalidateOnFocus: false, shouldRetryOnError: false };
@@ -49,7 +55,7 @@ const usageLabel = (value: number | null) => {
     return { label: 'Uso normal', className: 'text-green-600' };
 };
 
-const VmResourceContent = ({ resource, params }: VmResourceContentProps) => {
+const VmResourceContent = ({ resource, params, metricMode, databaseEngine }: VmResourceContentProps) => {
     const history = [...resource.history].reverse();
     const tags = Object.entries(resource.tags);
     const syncDate = resource.sync_time ? new Date(resource.sync_time) : null;
@@ -231,12 +237,20 @@ const VmResourceContent = ({ resource, params }: VmResourceContentProps) => {
 
             <div className="mt-10 flex items-center gap-3 py-5">
                 <ChartBar className="h-8 w-8 text-blue-500" />
-                <h2 className="text-3xl font-bold text-foreground">Métricas de la Instancia</h2>
+                <h2 className="text-3xl font-bold text-foreground">
+                    {metricMode === 'database' ? 'Métricas de Base de Datos' : 'Métricas de la Instancia'}
+                </h2>
             </div>
             <Card className="w-full">
-                <CardHeader><CardTitle>Uso y rendimiento</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{metricMode === 'database' ? 'Rendimiento de la base de datos' : 'Uso y rendimiento'}</CardTitle></CardHeader>
                 <CardContent className="p-0">
-                    {VCENTER_VM.detailSeries && <ResourceSeriesTab resource={resource} config={VCENTER_VM} series={VCENTER_VM.detailSeries} params={params} />}
+                    {metricMode === 'database'
+                        ? <DatabaseMetricSeriesComponent
+                            resourceIp={typeof resource.details.monitored_address === 'string' ? resource.details.monitored_address : null}
+                            params={params}
+                            databaseEngine={databaseEngine}
+                        />
+                        : VCENTER_VM.detailSeries && <ResourceSeriesTab resource={resource} config={VCENTER_VM} series={VCENTER_VM.detailSeries} params={params} />}
                 </CardContent>
             </Card>
 
@@ -270,7 +284,13 @@ const VmResourceContent = ({ resource, params }: VmResourceContentProps) => {
     );
 };
 
-export const VmResourceComponent = ({ startDate, endDate, resourceIp }: VmResourceComponentProps) => {
+export const VmResourceComponent = ({
+    startDate,
+    endDate,
+    resourceIp,
+    metricMode = 'all',
+    databaseEngine = 'all',
+}: VmResourceComponentProps) => {
     const hasDates = Boolean(startDate && endDate);
     const selectedIp = resourceIp && resourceIp !== 'all' ? resourceIp : 'all';
     const params: QueryParams = {
@@ -309,7 +329,14 @@ export const VmResourceComponent = ({ startDate, endDate, resourceIp }: VmResour
             emptyTitle="Sin información para la máquina virtual"
             emptyDescription="Selecciona una máquina virtual disponible en el período y aplica los filtros."
         >
-            {detail.data && <VmResourceContent resource={detail.data} params={params} />}
+            {detail.data && (
+                <VmResourceContent
+                    resource={detail.data}
+                    params={params}
+                    metricMode={metricMode}
+                    databaseEngine={databaseEngine}
+                />
+            )}
         </DataStateComponent>
     );
 };
