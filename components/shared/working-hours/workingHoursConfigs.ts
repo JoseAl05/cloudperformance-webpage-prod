@@ -180,3 +180,13 @@ export const VCENTER_VM_WH: WorkingHoursViewConfig = {
     timeZoneLabel: 'Bogotá',
     emptyText: 'No encontramos lecturas de monitoreo de las máquinas virtuales para esta familia en el período seleccionado.',
 };
+
+export const VCENTER_DATABASE_WH: WorkingHoursViewConfig = {
+    cloud: 'vcenter',
+    resource: 'vm',
+    serviceName: 'Bases de Datos vCenter',
+    resourceTypeLabel: 'VM con Base de Datos',
+    timeZone: 'America/Bogota',
+    timeZoneLabel: 'Bogotá',
+    emptyText: 'No encontramos métricas de bases de datos para la VM, motor y período seleccionados.',
+};
