@@ -1,6 +1,6 @@
 'use client'
 import { fetcher as fetcherGet } from '@/lib/fetcher';
-import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
+import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -72,6 +72,7 @@ export const ResourcesFilterComponent = ({
     databaseEngineReady = true,
 }: ResourcesFilterComponentProps) => {
     const [open, setOpen] = useState(false);
+    const initializedMultiSelectUrl = useRef<string | null>(null);
     const waitingForDatabaseEngine = service === 'database' && (!databaseEngineReady || databaseEngine === null);
 
     const url = useMemo(
@@ -96,6 +97,7 @@ export const ResourcesFilterComponent = ({
 
     const allIps = useMemo(() => allResources.map(r => r.resource_ip), [allResources]);
     const hasData = allResources.length > 0;
+    const allSelectionValue = service === 'database' ? allIps.join(',') : ALL;
 
     const selectedIps = useMemo(() => {
         if (resourceIp === ALL) return allIps;
@@ -112,6 +114,10 @@ export const ResourcesFilterComponent = ({
     }, [allResources]);
 
     useEffect(() => {
+        if (!url) {
+            initializedMultiSelectUrl.current = null;
+            return;
+        }
         if (isLoading || !hasData) return;
 
         if (!isResourceMultiSelect && (resourceIp === '' || resourceIp === ALL || !allIps.includes(resourceIp))) {
@@ -119,13 +125,14 @@ export const ResourcesFilterComponent = ({
             return;
         }
 
-        if (isResourceMultiSelect && resourceIp === '') {
-            setResourceIp(ALL);
+        if (isResourceMultiSelect && initializedMultiSelectUrl.current !== url) {
+            initializedMultiSelectUrl.current = url;
+            if (resourceIp === '') setResourceIp(allSelectionValue);
         }
-    }, [allIps, hasData, isLoading, isResourceMultiSelect, resourceIp, setResourceIp]);
+    }, [allIps, allSelectionValue, hasData, isLoading, isResourceMultiSelect, resourceIp, setResourceIp, url]);
 
     const handleToggleAll = () => {
-        setResourceIp(isAllSelected ? '' : ALL);
+        setResourceIp(isAllSelected ? '' : allSelectionValue);
     };
 
     const handleToggleOne = (currentIp: string) => {
@@ -135,7 +142,7 @@ export const ResourcesFilterComponent = ({
         } else {
             newSelected.add(currentIp);
         }
-        setResourceIp(newSelected.size === allResources.length ? ALL : Array.from(newSelected).join(','));
+        setResourceIp(newSelected.size === allResources.length ? allSelectionValue : Array.from(newSelected).join(','));
     };
 
     const getDisplayText = () => {

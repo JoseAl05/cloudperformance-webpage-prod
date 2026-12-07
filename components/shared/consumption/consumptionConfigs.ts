@@ -506,3 +506,23 @@ export const VCENTER_VM: ConsumptionViewConfig = {
     },
     emptyText: 'No se encontraron máquinas virtuales de vCenter. Los datos de vCenter son fotos de cada sincronización: si eligió un período, asegúrese de que incluya una.',
 };
+
+export const VCENTER_DATABASE_VM: ConsumptionViewConfig = {
+    ...VCENTER_VM,
+    serviceName: 'VM con Base de Datos vCenter',
+    resourceTypeLabel: 'VM con Base de Datos',
+    labels: {
+        total: 'VM con Base de Datos',
+        unit: 'VM',
+        idle: 'VM sin actividad',
+        underutilized: 'VM infrautilizadas',
+    },
+    breakdowns: [],
+    hasEfficiency: false,
+    detailSeries: undefined,
+    recommendations: {
+        idle: 'La infraestructura de la VM presenta muy poca actividad de CPU y memoria. Valida la actividad del motor antes de apagarla o redimensionarla.',
+        underutilized: 'La infraestructura asignada a la VM parece sobredimensionada. Compara CPU, memoria y disco con la actividad del motor de base de datos.',
+    },
+    emptyText: 'No encontramos información de infraestructura para la VM con base de datos en el período seleccionado.',
+};

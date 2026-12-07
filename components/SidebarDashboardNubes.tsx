@@ -315,6 +315,7 @@ const NAV: Record<Provider, NavItem[]> = {
             icon: LineChart,
             items: [
                 { label: 'Máquinas Virtuales', icon: Computer, href: '/cloud-vcenter/consumos/vm' },
+                { label: 'Bases de Datos', icon: Database, href: '/cloud-vcenter/consumos/bases-de-datos' },
             ],
         },
         {
@@ -326,6 +327,7 @@ const NAV: Record<Provider, NavItem[]> = {
                     icon: Clock,
                     items: [
                         { label: 'Máquinas Virtuales', icon: Computer, href: '/cloud-vcenter/funciones/uso-horario-habil-no-habil/vm' },
+                        { label: 'Bases de Datos', icon: Database, href: '/cloud-vcenter/funciones/uso-horario-habil-no-habil/bases-de-datos' },
                     ],
                 },
                 {
