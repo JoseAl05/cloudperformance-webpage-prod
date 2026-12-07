@@ -501,3 +501,48 @@ export const VCENTER_VM_UNUSED: UnusedViewConfig = {
     diagnosisRule: 'Promedios del período: CPU < 10 %, memoria < 40 % y disco < 20 % = infrautilizada; solo una o dos bajo el umbral = bajo uso.',
     emptyText: 'No encontramos VMs de vCenter infrautilizadas en el período seleccionado.',
 };
+
+export const VCENTER_DATABASE_UNUSED: UnusedViewConfig = {
+    cloud: 'vcenter',
+    resource: 'database',
+    serviceName: 'VMs con bases de datos',
+    resourceTypeLabel: 'Base de datos vCenter',
+    cardMetrics: [
+        { label: 'Actividad DB Promedio', metrics: ['database_activity'] },
+        { label: 'CPU Promedio Global', metrics: ['cpu_utilization'] },
+        { label: 'Memoria Promedio Global', metrics: ['memory_utilization'] },
+        { label: 'Disco Promedio Global', metrics: ['storage_utilization'] },
+    ],
+    tableMetrics: [
+        { label: 'Actividad DB', metrics: ['database_activity'] },
+        { label: 'CPU', metrics: ['cpu_utilization'] },
+        { label: 'Memoria', metrics: ['memory_utilization'] },
+        { label: 'Disco', metrics: ['storage_utilization'] },
+    ],
+    attributes: [
+        { key: 'database_engine', label: 'Motor', format: 'text' },
+        { key: 'ip_address', label: 'Dirección IP', format: 'text' },
+        { key: 'activity_signals', label: 'Señales DB evaluadas', format: 'text' },
+        { key: 'evaluated_signals', label: 'Señales evaluadas', format: 'count' },
+        { key: 'active_signals', label: 'Señales activas', format: 'count' },
+        { key: 'vcpus', label: 'vCPUs', format: 'count', unit: 'vCPU', total: true },
+        { key: 'memory_gb', label: 'Memoria asignada', format: 'gb', total: true },
+        { key: 'storage_capacity_gb', label: 'Capacidad de disco visible', format: 'gb' },
+        { key: 'guest_os', label: 'Sistema operativo', format: 'text' },
+        { key: 'environment', label: 'Ambiente', format: 'text' },
+    ],
+    tableAttributes: [
+        { key: 'database_engine', label: 'Motor', format: 'text' },
+        { key: 'ip_address', label: 'Dirección IP', format: 'text' },
+        { key: 'evaluated_signals', label: 'Señales DB', format: 'count' },
+    ],
+    breakdowns: [
+        { key: 'database_engine', label: 'VMs por motor', emptyLabel: 'Motor no identificado' },
+    ],
+    summaryFromResources: true,
+    metricOverrides: {
+        databaseactivity: { label: 'Actividad de Base de Datos', format: 'percent' },
+    },
+    diagnosisRule: 'Sin actividad DB y con CPU < 10 %, memoria < 40 % y disco < 20 % = candidata sin uso.',
+    emptyText: 'No encontramos VMs con bases de datos sin uso en el período seleccionado.',
+};

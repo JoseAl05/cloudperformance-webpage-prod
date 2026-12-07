@@ -21,13 +21,17 @@ import type { DatabaseEngine } from './DatabaseEngineFilterComponent'
 
 const ALL = 'all';
 
-export type VcenterResourceService = 'all' | 'unused' | 'database';
+export type VcenterResourceService = 'all' | 'unused' | 'database' | 'database-unused';
 
 const RESOURCE_ENDPOINTS: Record<VcenterResourceService, string> = {
     all: '/resources/all_resources',
     unused: '/resources/all_unused_resources',
     database: '/vcenter/database-resources/vm/options',
+    'database-unused': '/vcenter/unused/database/options',
 };
+
+const isDatabaseService = (service: VcenterResourceService) =>
+    service === 'database' || service === 'database-unused';
 
 interface ResourcesFilterComponentProps {
     resourceIp: string;
@@ -53,9 +57,9 @@ const getUrl = (
     databaseEngineReady = true,
 ) => {
     if (!startDate || !endDate) return null;
-    if (service === 'database' && (!databaseEngineReady || databaseEngine === null)) return null;
+    if (isDatabaseService(service) && (!databaseEngineReady || databaseEngine === null)) return null;
     const params = new URLSearchParams({ date_from: toApiDate(startDate), date_to: toApiDate(endDate) });
-    if (service === 'database' && databaseEngine !== null && databaseEngine !== 'all') {
+    if (isDatabaseService(service) && databaseEngine !== null && databaseEngine !== 'all') {
         params.set('engine', databaseEngine);
     }
     return `/api/vcenter/bridge${RESOURCE_ENDPOINTS[service]}?${params.toString()}`;
@@ -73,7 +77,7 @@ export const ResourcesFilterComponent = ({
 }: ResourcesFilterComponentProps) => {
     const [open, setOpen] = useState(false);
     const initializedMultiSelectUrl = useRef<string | null>(null);
-    const waitingForDatabaseEngine = service === 'database' && (!databaseEngineReady || databaseEngine === null);
+    const waitingForDatabaseEngine = isDatabaseService(service) && (!databaseEngineReady || databaseEngine === null);
 
     const url = useMemo(
         () => getUrl(service, startDate, endDate, databaseEngine, databaseEngineReady),
@@ -97,7 +101,7 @@ export const ResourcesFilterComponent = ({
 
     const allIps = useMemo(() => allResources.map(r => r.resource_ip), [allResources]);
     const hasData = allResources.length > 0;
-    const allSelectionValue = service === 'database' ? allIps.join(',') : ALL;
+    const allSelectionValue = isDatabaseService(service) ? allIps.join(',') : ALL;
 
     const selectedIps = useMemo(() => {
         if (resourceIp === ALL) return allIps;
@@ -148,7 +152,7 @@ export const ResourcesFilterComponent = ({
     const getDisplayText = () => {
         if (waitingForDatabaseEngine) return 'Seleccione primero un motor';
         if (isLoading) return 'Cargando recursos...';
-        if (!hasData) return service === 'database'
+        if (!hasData) return isDatabaseService(service)
             ? 'Sin recursos para el período seleccionado'
             : 'Sin recursos';
 
