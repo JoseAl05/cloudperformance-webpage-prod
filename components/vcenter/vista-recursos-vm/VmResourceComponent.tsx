@@ -259,10 +259,10 @@ const VmResourceContent = ({ resource, params, metricMode, databaseEngine }: VmR
                 <h2 className="text-3xl font-bold text-foreground">Historial de la Instancia</h2>
             </div>
             <Card>
-                <CardHeader><CardTitle>Snapshots de inventario vCenter</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Sincronizaciones de inventario vCenter</CardTitle></CardHeader>
                 <CardContent>
                     {history.length === 0
-                        ? <p className="py-8 text-center text-sm text-muted-foreground">No hay snapshots en el período seleccionado.</p>
+                        ? <p className="py-8 text-center text-sm text-muted-foreground">No hay sincronizaciones en el período seleccionado.</p>
                         : <div className="max-h-[480px] overflow-auto rounded-lg border">
                             <Table>
                                 <TableHeader><TableRow><TableHead>Fecha</TableHead><TableHead>Estado</TableHead><TableHead>vCPU</TableHead><TableHead>RAM</TableHead><TableHead>Disco usado</TableHead><TableHead>Capacidad visible</TableHead></TableRow></TableHeader>

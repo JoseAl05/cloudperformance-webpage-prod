@@ -73,6 +73,7 @@ interface StatusSectionProps {
 
 interface ResourceCardProps {
     resource: AiRecommendationResource;
+    cloud: string;
     onStatusChange: (newStatus: RecommendationStatus, comment: string) => Promise<void>;
     onOpenHistory: () => void;
 }
@@ -85,6 +86,7 @@ type StatusFilterValue = RecommendationStatus | 'unassigned';
 
 interface FindingsSectionProps {
     resources: AiRecommendationResource[];
+    cloud: string;
     onStatusChange: (resourceIndex: number, newStatus: RecommendationStatus, comment: string) => Promise<void>;
     onOpenHistory: (resourceIndex: number) => void;
 }
@@ -128,6 +130,53 @@ const CONFIDENCE_HINTS: Record<PotentialConfidence, string> = {
 const ITEMS_PER_PAGE = 10;
 
 const ALL_STATUS_FILTERS: StatusFilterValue[] = ['En ejecución', 'Finalizada', 'Rechazada', 'Pospuesta', 'unassigned'];
+
+const CUSTOM_RECOMMENDATION_NAMES: Record<string, string> = {
+    'custom-asg-empty-group': 'Grupo de Auto Scaling vacío',
+    'custom-asg-low-utilization': 'Grupo de Auto Scaling con baja utilización',
+    'custom-asg-ri-purchase': 'Compra de instancias reservadas para Auto Scaling',
+    'custom-asg-sp-purchase': 'Compra de Savings Plans para Auto Scaling',
+    'custom-dms-efficiency': 'Eficiencia de replicación en DMS',
+    'custom-ec2-low-utilization': 'Instancia EC2 con baja utilización',
+    'custom-ec2-ri-purchase': 'Compra de instancias reservadas para EC2',
+    'custom-ec2-sp-purchase': 'Compra de Savings Plans para EC2',
+    'custom-ec2-stopped': 'Instancia EC2 detenida',
+    'custom-eip-unassociated': 'Elastic IP sin asociar',
+    'custom-eks-extended-support': 'Clúster EKS en soporte extendido',
+    'custom-eks-nodegroup-imbalance': 'Node groups de EKS desbalanceados',
+    'custom-eks-nodegroup-static-capacity': 'Node group de EKS con capacidad estática',
+    'custom-eks-ri-purchase': 'Compra de instancias reservadas para EKS',
+    'custom-eks-sp-purchase': 'Compra de Savings Plans para EKS',
+    'custom-eks-spot-eligible': 'Node group de EKS apto para Spot',
+    'custom-eks-version-drift': 'Versión de EKS desactualizada',
+    'custom-emr-serverless-failed-jobs': 'Jobs fallidos en EMR Serverless',
+    'custom-emr-serverless-graviton-migration': 'Migración de EMR Serverless a Graviton',
+    'custom-emr-serverless-idle-application': 'Aplicación de EMR Serverless inactiva',
+    'custom-emr-serverless-idle-preinitialized-capacity': 'Capacidad preinicializada ociosa en EMR Serverless',
+    'custom-emr-serverless-minimum-billing': 'Facturación mínima en EMR Serverless',
+    'custom-emr-serverless-worker-rightsizing': 'Ajuste de workers en EMR Serverless',
+    'custom-glue-dormant-job': 'Job de Glue inactivo',
+    'custom-glue-efficiency': 'Eficiencia de jobs de Glue',
+    'custom-glue-flex-execution-class': 'Clase de ejecución Flex en Glue',
+    'custom-glue-worker-rightsizing': 'Ajuste de workers en Glue',
+    'custom-rds-aurora-savings-plan': 'Compra de Savings Plans para RDS/Aurora',
+    'custom-rds-aurora-serverless-min-capacity': 'Capacidad mínima de Aurora Serverless',
+    'custom-rds-aurora-storage-mode': 'Modo de almacenamiento de Aurora',
+    'custom-rds-stopped': 'Instancia RDS detenida',
+    'custom-s3-empty-bucket': 'Bucket S3 vacío',
+    'custom-s3-intelligent-tiering-candidate': 'Bucket S3 candidato a Intelligent-Tiering',
+    'custom-s3-no-abort-incomplete-multipart-upload': 'Bucket S3 sin limpieza de cargas multiparte incompletas',
+    'custom-s3-no-lifecycle-policy': 'Bucket S3 sin política de ciclo de vida',
+    'custom-s3-versioning-without-noncurrent-expiration': 'Bucket S3 versionado sin expiración de versiones anteriores',
+    'custom-s3-write-inactive-bucket': 'Bucket S3 sin escrituras recientes',
+    'custom-azure-foundry-model-switch': 'Cambio de modelo en Microsoft Foundry',
+    'custom-azure-pip-unassociated': 'IP pública sin asociar',
+    'custom-azure-vm-deallocated': 'Máquina virtual desasignada',
+    'custom-vcenter-vm-consolidation': 'Consolidación de máquinas virtuales',
+    'custom-vcenter-vm-idle': 'Máquina virtual inactiva',
+    'custom-vcenter-vm-nonprod-low-usage': 'Máquina virtual no productiva con bajo uso',
+    'custom-vcenter-vm-rightsizing': 'Ajuste de tamaño de máquina virtual',
+};
 
 const statusFetcher = async (
     url: string,
@@ -178,6 +227,20 @@ const getRiskStyles = (risk: string) => {
 const cleanText = (text: string) => {
     if (!text) return '';
     return text.replace(/\s*\(?\[[^\]]+\]\([^)]+\)\)?/g, '').trim();
+};
+
+const getRecommendationTitle = (resource: AiRecommendationResource, cloud: string): string => {
+    const { recommendation_subtype, resource_name, resource_type } = resource;
+
+    const customName = CUSTOM_RECOMMENDATION_NAMES[recommendation_subtype];
+    if (customName) return customName;
+
+    if (cloud === 'gcp' && recommendation_subtype) return recommendation_subtype;
+
+    const isMultipleResources = resource_name[0] !== 'Sin recurso asociado' && resource_name.length > 1;
+    return isMultipleResources
+        ? `Múltiples recursos afectados (${resource_name.length})`
+        : resource_type.toUpperCase();
 };
 
 const computeRecommendationGroupId = (resource: AiRecommendationResource, cloudProvider: string): string => {
@@ -465,14 +528,12 @@ const StatusSection = ({ resource, onSubmit, onOpenHistory }: StatusSectionProps
     );
 };
 
-const ResourceCard = ({ resource, onStatusChange, onOpenHistory }: ResourceCardProps) => {
+const ResourceCard = ({ resource, cloud, onStatusChange, onOpenHistory }: ResourceCardProps) => {
     const [expanded, setExpanded] = useState(false);
-    const { diagnosis, impact_matrix, action_plan, resource_name, resource_id, execution_status, resource_type } = resource;
+    const { diagnosis, impact_matrix, action_plan, resource_name, resource_id, execution_status } = resource;
 
     const isMultipleResources = resource_name[0] !== 'Sin recurso asociado' && resource_name.length > 1;
-    const displayTitle = isMultipleResources
-        ? `Múltiples recursos afectados (${resource_name.length})`
-        : resource_type.toUpperCase();
+    const displayTitle = getRecommendationTitle(resource, cloud);
 
     const potentialValue = impact_matrix.potential_savings_value ?? 0;
     const hasUpside = potentialValue > impact_matrix.savings_value + 0.01;
@@ -747,7 +808,7 @@ const ResourceCard = ({ resource, onStatusChange, onOpenHistory }: ResourceCardP
     );
 };
 
-const FindingsSection = ({ resources, onStatusChange, onOpenHistory }: FindingsSectionProps) => {
+const FindingsSection = ({ resources, cloud, onStatusChange, onOpenHistory }: FindingsSectionProps) => {
     const [activeTab, setActiveTab] = useState<'all' | 'top10'>('all');
     const [sortField, setSortField] = useState<SortField>('savings');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -958,6 +1019,7 @@ const FindingsSection = ({ resources, onStatusChange, onOpenHistory }: FindingsS
                     <ResourceCard
                         key={`${resourceKey}-${originalIndex}`}
                         resource={resource}
+                        cloud={cloud}
                         onStatusChange={(newStatus, comment) => onStatusChange(originalIndex, newStatus, comment)}
                         onOpenHistory={() => onOpenHistory(originalIndex)}
                     />
@@ -1182,6 +1244,7 @@ export const AiRecommendationsComponent = ({ data, cloud }: AiRecommendationsCom
 
                     <FindingsSection
                         resources={report.resources}
+                        cloud={cloud}
                         onStatusChange={(resourceIndex, newStatus, comment) =>
                             handleStatusChange(report.report_id, resourceIndex, newStatus, comment)
                         }
