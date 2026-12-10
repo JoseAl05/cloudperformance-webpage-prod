@@ -1,13 +1,20 @@
+import { isNewRelicEnabled } from '@/lib/new-relic';
+
 export async function register() {
   console.log('[INSTRUMENTATION] Iniciando verificación de monitoreo...');
-  
+
   if (process.env.NEXT_RUNTIME !== 'nodejs') {
     console.log('[INSTRUMENTATION] No está en nodejs runtime, skipping');
     return;
   }
 
-  const newRelicEnabled = process.env.NEW_RELIC_ENABLED === 'true';
-  
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`[INSTRUMENTATION] Entorno ${process.env.NODE_ENV} - New Relic solo se carga en producción`);
+    return;
+  }
+
+  const newRelicEnabled = isNewRelicEnabled();
+
   console.log(`[INSTRUMENTATION] NEW_RELIC_ENABLED: ${process.env.NEW_RELIC_ENABLED}`);
   console.log(`[INSTRUMENTATION] New Relic será: ${newRelicEnabled ? 'ACTIVADO' : 'DESACTIVADO'}`);
 

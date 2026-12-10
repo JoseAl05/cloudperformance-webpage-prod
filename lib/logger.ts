@@ -1,3 +1,5 @@
+import { isNewRelicEnabled } from '@/lib/new-relic';
+
 type LogLevel = 'info' | 'warn' | 'error' | 'debug';
 
 interface LogMetadata {
@@ -56,7 +58,7 @@ class Logger {
   }
 
   private sendToNewRelic(level: LogLevel, message: string, metadata?: LogMetadata) {
-    if (process.env.NEW_RELIC_ENABLED !== 'true') return;
+    if (!isNewRelicEnabled()) return;
 
     if (typeof window !== 'undefined') return;
 
