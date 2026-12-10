@@ -1,8 +1,21 @@
 import { NextResponse } from 'next/server';
-import newrelic from 'newrelic';
+import { isNewRelicEnabled } from '@/lib/new-relic';
 
 export async function GET() {
+  if (!isNewRelicEnabled()) {
+    return NextResponse.json(
+      {
+        status: 'disabled',
+        nodeEnv: process.env.NODE_ENV,
+        message: 'New Relic solo se activa en producción con NEW_RELIC_ENABLED=true.'
+      },
+      { status: 404 }
+    );
+  }
+
   try {
+    const { default: newrelic } = await import('newrelic');
+
     const diagnostics = {
       newrelicLoaded: !!newrelic,
       agentEnabled: newrelic.agent?.config?.agent_enabled || false,
