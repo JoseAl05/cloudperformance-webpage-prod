@@ -104,6 +104,7 @@ Interfaz `ResourceCardProps`:
 | Campo | Tipo | Opcional | Descripción |
 |---|---|---|---|
 | `resource` | `AiRecommendationResource` | no | — |
+| `cloud` | `string` | no | nube de la vista; se usa para el título de la tarjeta |
 | `onStatusChange` | `(newStatus: RecommendationStatus, comment: string) => Promise<void>` | no | — |
 | `onOpenHistory` | `() => void` | no | — |
 
@@ -112,6 +113,7 @@ Interfaz `FindingsSectionProps`:
 | Campo | Tipo | Opcional | Descripción |
 |---|---|---|---|
 | `resources` | `AiRecommendationResource[]` | no | — |
+| `cloud` | `string` | no | se pasa a cada `ResourceCard` |
 | `onStatusChange` | `(resourceIndex: number, newStatus: RecommendationStatus, comment: str…` | no | — |
 | `onOpenHistory` | `(resourceIndex: number) => void` | no | — |
 
@@ -132,6 +134,8 @@ Internos:
 - constante `CONFIDENCE_HINTS`
 - constante `ITEMS_PER_PAGE`
 - constante `ALL_STATUS_FILTERS`
+- constante `CUSTOM_RECOMMENDATION_NAMES` — nombre en español de cada recomendación propia (`recommendation_subtype` `custom-*` de AWS, Azure y vCenter). Las recomendaciones oficiales de cada nube (IDs de Trusted Advisor, GUIDs de Azure Advisor) no se mapean. Si se agrega un subtipo `custom-*` nuevo, sumarlo aquí; mientras no esté, la tarjeta usa el título por defecto
+- función `getRecommendationTitle` `(resource: AiRecommendationResource, cloud: string): string` — título de la tarjeta del hallazgo: 1) el nombre de `CUSTOM_RECOMMENDATION_NAMES` si el subtipo está mapeado; 2) en GCP, el `recommendation_subtype` tal cual (`DELETE_DISK`, `STOP_VM`, `PROJECT_SCOPED_COMMITMENTS`…); 3) si no, el comportamiento anterior: `Múltiples recursos afectados (N)` o `resource_type` en mayúsculas
 - función `statusFetcher` `(url: string, { arg }: { arg: RecommendationStatusEvent }): Promise<AssignExecutionStatusResponse>`
 - función `formatCurrency` `(amount: number, currency: string = 'USD')`
 - función `formatRatio` `(value: number)`
