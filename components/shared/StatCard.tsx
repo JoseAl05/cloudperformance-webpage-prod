@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react';
 import { AlertTriangle, LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -24,9 +25,10 @@ interface StatCardProps {
     color?: StatCardColor;
     warning?: { title: string; text: string };
     large?: boolean;
+    action?: ReactNode;
 }
 
-export const StatCard = ({ title, value, unit, icon: Icon, description, subtitle, color = 'blue', warning, large = false }: StatCardProps) => {
+export const StatCard = ({ title, value, unit, icon: Icon, description, subtitle, color = 'blue', warning, large = false, action }: StatCardProps) => {
     const style = COLOR_STYLES[color];
     return (
         <Card className={`border-l-4 shadow-sm ${style.border}`}>
@@ -39,8 +41,11 @@ export const StatCard = ({ title, value, unit, icon: Icon, description, subtitle
                         </h4>
                         {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
                     </div>
-                    <div className={`p-3 rounded-xl ${style.icon}`}>
-                        <Icon className={large ? 'w-8 h-8' : 'w-6 h-6'} />
+                    <div className="flex items-center gap-2">
+                        {action}
+                        <div className={`p-3 rounded-xl ${style.icon}`}>
+                            <Icon className={large ? 'w-8 h-8' : 'w-6 h-6'} />
+                        </div>
                     </div>
                 </div>
                 {warning ? (

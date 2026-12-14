@@ -36,6 +36,7 @@ interface FiltersComponentProps {
     }) => React.JSX.Element;
 
     dateFilter?: boolean;
+    monthYearFilter?: boolean;
     resourceFilter?: boolean;
     isResourceMultiSelect?: boolean;
     resourceService?: VcenterResourceService;
@@ -48,6 +49,7 @@ interface FiltersComponentProps {
 export const FiltersComponent = ({
     Component,
     dateFilter = true,
+    monthYearFilter = false,
     resourceFilter = false,
     isResourceMultiSelect = false,
     resourceService = 'all',
@@ -65,6 +67,20 @@ export const FiltersComponent = ({
         return date;
     }, []);
 
+    const previousMonth = useMemo(() => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    }, []);
+
+    const monthYearToRange = useCallback((date: Date): [Date, Date] => {
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        return [
+            new Date(year, month, 1, 0, 0, 0, 0),
+            new Date(year, month + 1, 0, 0, 0, 0),
+        ];
+    }, []);
+
     // const parseDate = (value: string | null): Date | undefined => {
     //     if (!value) return undefined;
     //     const date = new Date(value);
@@ -80,23 +96,49 @@ export const FiltersComponent = ({
         const businessUnitParam = searchParams.get('businessUnit');
         const databaseEngineParam = searchParams.get('databaseEngine');
 
-        const startDate = startDateParam ? new Date(startDateParam) : yesterday;
-        const endDate = endDateParam ? new Date(endDateParam) : new Date();
+        let startDate = startDateParam ? new Date(startDateParam) : yesterday;
+        let endDate = endDateParam ? new Date(endDateParam) : new Date();
+        let monthYearDate: Date | null = null;
+
+        if (monthYearFilter) {
+            const monthParam = Number(searchParams.get('month'));
+            const yearParam = Number(searchParams.get('year'));
+            const parsedStart = startDateParam ? new Date(startDateParam) : null;
+            const hasMonthParams = (
+                Number.isInteger(monthParam)
+                && monthParam >= 1
+                && monthParam <= 12
+                && Number.isInteger(yearParam)
+                && yearParam >= 1970
+            );
+
+            if (hasMonthParams) {
+                monthYearDate = new Date(yearParam, monthParam - 1, 1);
+            } else if (parsedStart && !Number.isNaN(parsedStart.getTime())) {
+                monthYearDate = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), 1);
+            } else {
+                monthYearDate = previousMonth;
+            }
+
+            [startDate, endDate] = monthYearToRange(monthYearDate);
+        }
 
         return {
             startDate,
             endDate,
+            monthYearDate,
             resourceIp: resourceParam || 'all',
             billingType: parseBillingType(billingTypeParam),
             businessUnit: parseBusinessUnit(businessUnitParam),
             databaseEngine: parseDatabaseEngine(databaseEngineParam),
             databaseEngineExplicit: databaseEngineParam !== null,
         };
-    }, [searchParams, yesterday]);
+    }, [monthYearFilter, monthYearToRange, previousMonth, searchParams, yesterday]);
 
     const [filters, setFilters] = useState(getInitialFilters);
 
     const [tempRange, setTempRange] = useState<[Date | null, Date | null]>([filters.startDate ?? null, filters.endDate ?? null]);
+    const [tempMonthYearDate, setTempMonthYearDate] = useState<Date | null>(filters.monthYearDate);
     const [tempResourceIp, setTempResourceIp] = useState<string>(filters.resourceIp);
     const [tempBillingType, setTempBillingType] = useState<BillingType>(filters.billingType);
     const [tempBusinessUnit, setTempBusinessUnit] = useState<BusinessUnit>(filters.businessUnit);
@@ -109,6 +151,7 @@ export const FiltersComponent = ({
         const newFilters = getInitialFilters();
         setFilters(newFilters);
         setTempRange([newFilters.startDate ?? null, newFilters.endDate ?? null]);
+        setTempMonthYearDate(newFilters.monthYearDate);
         setTempResourceIp(newFilters.resourceIp);
         setTempBillingType(newFilters.billingType);
         setTempBusinessUnit(newFilters.businessUnit);
@@ -139,14 +182,24 @@ export const FiltersComponent = ({
         setTempResourceIp('');
     };
 
+    const handleMonthYearChange = (date: Date | null) => {
+        setTempMonthYearDate(date);
+        setTempRange(date ? monthYearToRange(date) : [null, null]);
+    };
+
     const applyFilters = () => {
-        const [start, end] = tempRange;
+        let [start, end] = tempRange;
+        if (monthYearFilter) {
+            if (!tempMonthYearDate) return;
+            [start, end] = monthYearToRange(tempMonthYearDate);
+        }
         if (!start || !end) return;
         if (databaseEngineFilter && tempDatabaseEngine === null) return;
 
         const newFilters = {
             startDate: start,
             endDate: end,
+            monthYearDate: monthYearFilter ? tempMonthYearDate : null,
             resourceIp: tempResourceIp || 'all',
             billingType: tempBillingType,
             businessUnit: tempBusinessUnit,
@@ -158,6 +211,10 @@ export const FiltersComponent = ({
 
         const query = new URLSearchParams();
         setFilterDates(query, newFilters.startDate, newFilters.endDate);
+        if (monthYearFilter && tempMonthYearDate) {
+            query.set('month', String(tempMonthYearDate.getMonth() + 1));
+            query.set('year', String(tempMonthYearDate.getFullYear()));
+        }
         setFilterParam(query, 'resourceIds', newFilters.resourceIp);
         if (newFilters.billingType !== 'all') query.set('billingType', newFilters.billingType);
         if (newFilters.businessUnit !== 'all') query.set('businessUnit', newFilters.businessUnit);
@@ -169,9 +226,14 @@ export const FiltersComponent = ({
     };
 
     const clearFilters = () => {
+        const defaultMonthYearDate = monthYearFilter ? previousMonth : null;
+        const [defaultStartDate, defaultEndDate] = defaultMonthYearDate
+            ? monthYearToRange(defaultMonthYearDate)
+            : [yesterday, new Date()];
         const defaultFilters = {
-            startDate: yesterday,
-            endDate: new Date(),
+            startDate: defaultStartDate,
+            endDate: defaultEndDate,
+            monthYearDate: defaultMonthYearDate,
             resourceIp: 'all',
             billingType: 'all' as BillingType,
             businessUnit: 'all' as BusinessUnit,
@@ -181,6 +243,7 @@ export const FiltersComponent = ({
 
         setFilters(defaultFilters);
         setTempRange([defaultFilters.startDate, defaultFilters.endDate]);
+        setTempMonthYearDate(defaultFilters.monthYearDate);
         setTempResourceIp('all');
         setTempBillingType('all');
         setTempBusinessUnit('all');
@@ -191,7 +254,8 @@ export const FiltersComponent = ({
 
     return (
         <BaseFiltersComponent
-            dateRange={dateFilter ? { value: tempRange, onChange } : undefined}
+            dateRange={dateFilter && !monthYearFilter ? { value: tempRange, onChange } : undefined}
+            monthYear={monthYearFilter ? { value: tempMonthYearDate, onChange: handleMonthYearChange, label: 'Período' } : undefined}
             onApply={applyFilters}
             onClear={clearFilters}
             view={
