@@ -305,6 +305,7 @@ const NAV: Record<Provider, NavItem[]> = {
         { label: 'Inicio', icon: LayoutDashboard, href: '/cloud-vcenter' },
         { label: 'Tendencia Facturación', icon: Grid2X2, href: '/cloud-vcenter/facturacion' },
         { label: 'Top Facturación por Recursos', icon: Boxes, href: '/cloud-vcenter/facturacion/top-recursos' },
+        { label: 'Conciliación de Recursos', icon: Scale, href: '/cloud-vcenter/conciliacion-recursos' },
         { label: 'Recomendaciones', icon: Pyramid, href: '/cloud-vcenter/recomendaciones' },
         { label: 'Ejecuciones de Recomendaciones', icon: Pyramid, href: '/cloud-vcenter/recomendaciones/rec-statuses' },
         { label: 'Métricas Finops', icon: ChartNetwork, href: '/cloud-vcenter/finops-metrics-ai' },
