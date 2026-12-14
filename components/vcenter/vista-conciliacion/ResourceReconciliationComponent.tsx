@@ -61,7 +61,7 @@ export const ResourceReconciliationComponent = ({
             emptyDescription='No encontramos inventario, monitoreo ni prefactura en el período seleccionado.'
         >
             {data && (
-                <div className='space-y-6'>
+                <div className='w-full min-w-0 space-y-6 px-4 py-6'>
                     {data.warnings.map((warning) => (
                         <div
                             key={warning}
