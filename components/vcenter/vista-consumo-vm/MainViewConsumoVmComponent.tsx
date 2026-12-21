@@ -1,4 +1,4 @@
-import { ChartLine, Info } from 'lucide-react';
+import { ChartLine } from 'lucide-react';
 import { FiltersComponent } from '@/components/general_vcenter/filters/FiltersComponent';
 import { VcenterVmConsumptionComponent } from '@/components/vcenter/vista-consumo-vm/ConsumoVmComponent';
 
@@ -33,6 +33,7 @@ export const MainViewConsumoVmComponent = () => (
                 cloud="vcenter"
                 Component={VcenterVmConsumptionComponent}
                 dateFilter
+                tagsFilter
                 resourceFilter
                 isResourceMultiSelect
             />

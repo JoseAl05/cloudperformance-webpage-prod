@@ -27,8 +27,9 @@ export const MainViewTendenciaFacturacionComponent = () => (
                 cloud='vcenter'
                 Component={TendenciaFacturacionComponent}
                 dateFilter
+                tagsFilter
                 billingTypeFilter
-                businessUnitFilter
+                //businessUnitFilter
             />
         </div>
     </div>

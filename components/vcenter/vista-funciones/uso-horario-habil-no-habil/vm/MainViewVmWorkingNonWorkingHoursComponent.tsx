@@ -25,6 +25,7 @@ export const MainViewVmWorkingNonWorkingHoursComponent = () => (
                 Component={VmWorkingNonWorkingHoursComponent}
                 cloud='vcenter'
                 dateFilter
+                tagsFilter
                 resourceFilter
                 isResourceMultiSelect
             />

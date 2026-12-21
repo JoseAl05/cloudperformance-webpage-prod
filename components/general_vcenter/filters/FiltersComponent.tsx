@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, Database, HardDrive, Receipt } from 'lucide-react';
+import { Building2, Database, HardDrive, Receipt, Tags } from 'lucide-react';
 import { BaseFiltersComponent } from '@/components/shared/filters/BaseFiltersComponent';
 import { readFilterParam, setFilterDates, setFilterParam } from '@/lib/filters';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,6 +22,7 @@ import {
     parseDatabaseEngine,
     type DatabaseEngine,
 } from './DatabaseEngineFilterComponent';
+import { TagsFilterComponent } from './TagsFilterComponent';
 
 
 interface FiltersComponentProps {
@@ -32,6 +33,8 @@ interface FiltersComponentProps {
         billingType?: BillingType;
         businessUnit?: BusinessUnit;
         databaseEngine?: DatabaseEngine;
+        tagKey?: string | null;
+        tagValue?: string | null;
         cloud?: string;
     }) => React.JSX.Element;
 
@@ -43,6 +46,7 @@ interface FiltersComponentProps {
     billingTypeFilter?: boolean;
     businessUnitFilter?: boolean;
     databaseEngineFilter?: boolean;
+    tagsFilter?: boolean;
     cloud: string;
 }
 
@@ -56,6 +60,7 @@ export const FiltersComponent = ({
     billingTypeFilter = false,
     businessUnitFilter = false,
     databaseEngineFilter = false,
+    tagsFilter = false,
     cloud
 }: FiltersComponentProps) => {
     const router = useRouter();
@@ -95,6 +100,8 @@ export const FiltersComponent = ({
         const billingTypeParam = searchParams.get('billingType');
         const businessUnitParam = searchParams.get('businessUnit');
         const databaseEngineParam = searchParams.get('databaseEngine');
+        const tagKeyParam = readFilterParam(searchParams, 'tagKey');
+        const tagValueParam = readFilterParam(searchParams, 'tagValue');
 
         let startDate = startDateParam ? new Date(startDateParam) : yesterday;
         let endDate = endDateParam ? new Date(endDateParam) : new Date();
@@ -132,8 +139,10 @@ export const FiltersComponent = ({
             businessUnit: parseBusinessUnit(businessUnitParam),
             databaseEngine: parseDatabaseEngine(databaseEngineParam),
             databaseEngineExplicit: databaseEngineParam !== null,
+            tagKey: tagsFilter ? tagKeyParam : null,
+            tagValue: tagsFilter && tagKeyParam ? tagValueParam : null,
         };
-    }, [monthYearFilter, monthYearToRange, previousMonth, searchParams, yesterday]);
+    }, [monthYearFilter, monthYearToRange, previousMonth, searchParams, tagsFilter, yesterday]);
 
     const [filters, setFilters] = useState(getInitialFilters);
 
@@ -146,6 +155,8 @@ export const FiltersComponent = ({
         databaseEngineFilter && !filters.databaseEngineExplicit ? null : filters.databaseEngine,
     );
     const [databaseEnginesReady, setDatabaseEnginesReady] = useState(!databaseEngineFilter);
+    const [tempTagKey, setTempTagKey] = useState<string | null>(filters.tagKey);
+    const [tempTagValue, setTempTagValue] = useState<string | null>(filters.tagValue);
 
     useEffect(() => {
         const newFilters = getInitialFilters();
@@ -158,10 +169,16 @@ export const FiltersComponent = ({
         setTempDatabaseEngine(
             databaseEngineFilter && !newFilters.databaseEngineExplicit ? null : newFilters.databaseEngine,
         );
+        setTempTagKey(newFilters.tagKey);
+        setTempTagValue(newFilters.tagValue);
     }, [databaseEngineFilter, getInitialFilters]);
 
     const onChange = (dates: [Date | null, Date | null]) => {
         setTempRange(dates);
+        if (tagsFilter) {
+            setTempTagKey(null);
+            setTempTagValue(null);
+        }
         if (databaseEngineFilter) {
             setTempDatabaseEngine(null);
             setTempResourceIp('');
@@ -180,11 +197,29 @@ export const FiltersComponent = ({
     const handleDatabaseEngineChange = (databaseEngine: DatabaseEngine) => {
         setTempDatabaseEngine(databaseEngine);
         setTempResourceIp('');
+        if (tagsFilter) {
+            setTempTagKey(null);
+            setTempTagValue(null);
+        }
+    };
+
+    const handleTagKeyChange = (tagKey: string | null) => {
+        setTempTagKey(tagKey);
+        setTempResourceIp('');
+    };
+
+    const handleTagValueChange = (tagValue: string | null) => {
+        setTempTagValue(tagValue);
+        setTempResourceIp('');
     };
 
     const handleMonthYearChange = (date: Date | null) => {
         setTempMonthYearDate(date);
         setTempRange(date ? monthYearToRange(date) : [null, null]);
+        if (tagsFilter) {
+            setTempTagKey(null);
+            setTempTagValue(null);
+        }
     };
 
     const applyFilters = () => {
@@ -205,6 +240,8 @@ export const FiltersComponent = ({
             businessUnit: tempBusinessUnit,
             databaseEngine: tempDatabaseEngine ?? 'all',
             databaseEngineExplicit: tempDatabaseEngine !== null,
+            tagKey: tagsFilter ? tempTagKey : null,
+            tagValue: tagsFilter && tempTagKey ? tempTagValue : null,
         };
 
         setFilters(newFilters);
@@ -220,6 +257,10 @@ export const FiltersComponent = ({
         if (newFilters.businessUnit !== 'all') query.set('businessUnit', newFilters.businessUnit);
         if (databaseEngineFilter || newFilters.databaseEngine !== 'all') {
             query.set('databaseEngine', newFilters.databaseEngine);
+        }
+        if (tagsFilter) {
+            setFilterParam(query, 'tagKey', newFilters.tagKey);
+            setFilterParam(query, 'tagValue', newFilters.tagValue);
         }
 
         router.push(`${window.location.pathname}?${query.toString()}`);
@@ -239,6 +280,8 @@ export const FiltersComponent = ({
             businessUnit: 'all' as BusinessUnit,
             databaseEngine: 'all' as DatabaseEngine,
             databaseEngineExplicit: false,
+            tagKey: null,
+            tagValue: null,
         };
 
         setFilters(defaultFilters);
@@ -248,6 +291,8 @@ export const FiltersComponent = ({
         setTempBillingType('all');
         setTempBusinessUnit('all');
         setTempDatabaseEngine(databaseEngineFilter ? null : 'all');
+        setTempTagKey(null);
+        setTempTagValue(null);
 
         router.push(window.location.pathname);
     };
@@ -266,6 +311,8 @@ export const FiltersComponent = ({
                     billingType={filters.billingType}
                     businessUnit={filters.businessUnit}
                     databaseEngine={filters.databaseEngine}
+                    tagKey={filters.tagKey}
+                    tagValue={filters.tagValue}
                     cloud={cloud}
                 />
             }
@@ -284,6 +331,24 @@ export const FiltersComponent = ({
                     />
                 </div>
             )}
+            {tagsFilter && (
+                <div className="space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <Tags className="h-4 w-4" /> Tags
+                    </label>
+                    <TagsFilterComponent
+                        startDate={tempStartDate}
+                        endDate={tempEndDate}
+                        tagKey={tempTagKey}
+                        tagValue={tempTagValue}
+                        setTagKey={handleTagKeyChange}
+                        setTagValue={handleTagValueChange}
+                        service={resourceService}
+                        databaseEngine={tempDatabaseEngine}
+                        databaseEngineReady={databaseEnginesReady}
+                    />
+                </div>
+            )}
             {resourceFilter && (
                 <div className='space-y-2'>
                     <label className='text-sm font-medium text-foreground flex items-center gap-2'>
@@ -298,6 +363,8 @@ export const FiltersComponent = ({
                         service={resourceService}
                         databaseEngine={tempDatabaseEngine}
                         databaseEngineReady={databaseEnginesReady}
+                        tagKey={tempTagKey}
+                        tagValue={tempTagValue}
                     />
                 </div>
             )}
