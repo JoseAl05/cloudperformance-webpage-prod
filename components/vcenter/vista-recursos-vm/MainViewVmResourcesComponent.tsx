@@ -14,6 +14,7 @@ export const MainViewVmResourcesComponent = () => (
                 cloud="vcenter"
                 Component={VmResourceComponent}
                 dateFilter
+                tagsFilter
                 resourceFilter
             />
         </div>

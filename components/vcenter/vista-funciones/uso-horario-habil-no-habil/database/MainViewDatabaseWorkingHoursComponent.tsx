@@ -25,6 +25,7 @@ export const MainViewDatabaseWorkingHoursComponent = () => (
                 cloud="vcenter"
                 dateFilter
                 databaseEngineFilter
+                tagsFilter
                 resourceFilter
                 resourceService="database"
             />

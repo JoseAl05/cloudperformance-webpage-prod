@@ -42,6 +42,8 @@ interface ResourcesFilterComponentProps {
     service?: VcenterResourceService;
     databaseEngine?: DatabaseEngine | null;
     databaseEngineReady?: boolean;
+    tagKey?: string | null;
+    tagValue?: string | null;
 }
 
 interface ResourceItem {
@@ -55,12 +57,18 @@ const getUrl = (
     endDate?: Date,
     databaseEngine: DatabaseEngine | null = 'all',
     databaseEngineReady = true,
+    tagKey?: string | null,
+    tagValue?: string | null,
 ) => {
     if (!startDate || !endDate) return null;
     if (isDatabaseService(service) && (!databaseEngineReady || databaseEngine === null)) return null;
     const params = new URLSearchParams({ date_from: toApiDate(startDate), date_to: toApiDate(endDate) });
     if (isDatabaseService(service) && databaseEngine !== null && databaseEngine !== 'all') {
         params.set('engine', databaseEngine);
+    }
+    if ((service === 'all' || service === 'database') && tagKey) {
+        params.set('tag_key', tagKey);
+        if (tagValue) params.set('tag_value', tagValue);
     }
     return `/api/vcenter/bridge${RESOURCE_ENDPOINTS[service]}?${params.toString()}`;
 }
@@ -74,14 +82,16 @@ export const ResourcesFilterComponent = ({
     service = 'all',
     databaseEngine = 'all',
     databaseEngineReady = true,
+    tagKey = null,
+    tagValue = null,
 }: ResourcesFilterComponentProps) => {
     const [open, setOpen] = useState(false);
     const initializedMultiSelectUrl = useRef<string | null>(null);
     const waitingForDatabaseEngine = isDatabaseService(service) && (!databaseEngineReady || databaseEngine === null);
 
     const url = useMemo(
-        () => getUrl(service, startDate, endDate, databaseEngine, databaseEngineReady),
-        [service, startDate, endDate, databaseEngine, databaseEngineReady],
+        () => getUrl(service, startDate, endDate, databaseEngine, databaseEngineReady, tagKey, tagValue),
+        [service, startDate, endDate, databaseEngine, databaseEngineReady, tagKey, tagValue],
     );
 
     const { data, error, isLoading } = useSWR<ResourceItem[]>(url, fetcherGet, {
@@ -101,7 +111,7 @@ export const ResourcesFilterComponent = ({
 
     const allIps = useMemo(() => allResources.map(r => r.resource_ip), [allResources]);
     const hasData = allResources.length > 0;
-    const allSelectionValue = isDatabaseService(service) ? allIps.join(',') : ALL;
+    const allSelectionValue = isDatabaseService(service) || Boolean(tagKey) ? allIps.join(',') : ALL;
 
     const selectedIps = useMemo(() => {
         if (resourceIp === ALL) return allIps;

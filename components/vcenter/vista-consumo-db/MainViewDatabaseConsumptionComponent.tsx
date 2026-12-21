@@ -25,6 +25,7 @@ export const MainViewDatabaseConsumptionComponent = () => (
                 Component={DatabaseConsumptionComponent}
                 dateFilter
                 databaseEngineFilter
+                tagsFilter
                 resourceFilter
                 resourceService="database"
                 isResourceMultiSelect
