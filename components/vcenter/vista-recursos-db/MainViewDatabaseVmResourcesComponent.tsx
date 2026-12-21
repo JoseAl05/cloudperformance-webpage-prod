@@ -27,6 +27,7 @@ export const MainViewDatabaseVmResourcesComponent = () => (
                 resourceFilter
                 resourceService="database"
                 databaseEngineFilter
+                tagsFilter
             />
         </div>
     </div>

@@ -11,9 +11,18 @@ interface BillingFilterProps {
     endDate?: Date;
     billingType?: BillingType;
     businessUnit?: BusinessUnit;
+    tagKey?: string | null;
+    tagValue?: string | null;
 }
 
-export const TendenciaFacturacionComponent = ({ startDate, endDate, billingType, businessUnit }: BillingFilterProps) => {
+export const TendenciaFacturacionComponent = ({
+    startDate,
+    endDate,
+    billingType,
+    businessUnit,
+    tagKey,
+    tagValue,
+}: BillingFilterProps) => {
     if (!startDate || !endDate) {
         return (
             <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
@@ -38,6 +47,8 @@ export const TendenciaFacturacionComponent = ({ startDate, endDate, billingType,
                 date_to: toApiDate(endDate),
                 billing_type: billingType ?? 'all',
                 business_unit: businessUnit ?? 'all',
+                tag_key: tagKey ?? undefined,
+                tag_value: tagValue ?? undefined,
             }}
         />
     );
